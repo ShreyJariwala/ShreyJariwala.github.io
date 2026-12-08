@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Personal trip data (names, PNRs, ticket numbers). Never commit.
+flight-companion/trips/*.local.json
