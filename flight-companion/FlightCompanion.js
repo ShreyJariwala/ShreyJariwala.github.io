@@ -21,6 +21,7 @@ const LIVE_FILE = "flight-companion-live.json";
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
+const VERSION = "v9"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -772,6 +773,8 @@ function fillGaps(base, extra) {
     if (err) T(r, `Live update failed · ${err}`, F.reg(10), C.orange);
     else if (l && l.live) { T(r, "● ", F.reg(8), C.green); T(r, `Live · updated ${fmtLocal(l.liveAt)}`, F.reg(10), C.label2); }
     else T(r, "Manual · no live data", F.reg(10), C.label3);
+    r.addSpacer();
+    T(r, VERSION, F.reg(9), C.label3);
   }
 
   function pill(parent, text, t, color) {
@@ -1227,6 +1230,7 @@ Rules:
         const liveSub = meta.lastError ? `Live update failed: ${meta.lastError}` : hl && hl.live ? `Live · updated ${fmtLocal(hl.liveAt)}` : "Manual · no live data";
         addRow(table, [{ title: liveSub, tf: F.reg(12), color: meta.lastError ? C.orange : hl && hl.live ? C.green : C.label3 }], { height: 28 });
 
+        addRow(table, [{ title: `Flight Companion ${VERSION}`, tf: F.reg(11), color: C.label3 }], { height: 24 });
         sectionHeader(table, "Itinerary");
         tl.legs.forEach((l, i) => {
           const done = l.phase === "landed";
