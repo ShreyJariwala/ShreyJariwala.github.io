@@ -29,6 +29,8 @@ const G = {
   Color: Object.assign(function (h, a) { return { h, a }; }, { dynamic: (l, d) => ({ l, d }) }),
   Font: new Proxy({}, { get: () => () => ({}) }),
   SFSymbol: { named: () => ({ applyFont() {}, image: {} }) },
+  Point: function () {}, Rect: function () {}, Path: function () { return stub("path"); }, LinearGradient: function () { return {}; },
+  DrawContext: function () { return { getImage: () => ({}), addPath() {}, setFillColor() {}, fillPath() {} }; },
   Size: function (w, h) { this.w = w; this.h = h; },
   URLScheme: { forRunningScript: () => "scriptable:///run" },
   UITable: function () { const rows = []; return { rows, showSeparators: true, addRow: (r) => rows.push(r), removeAllRows() { rows.length = 0; }, reload() {}, present: async () => log.push("table rows=" + rows.length) }; },
