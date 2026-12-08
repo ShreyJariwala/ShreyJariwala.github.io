@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "passenger": "DOE JANE",
+  "pnr": "ABC123",
+  "ticket": "0141234567890",
+  "frequentFlyer": "Aeroplan",
+  "bag": {
+    "tag": "0014 AC 123456",
+    "to": "BOM",
+    "count": 1
+  },
+  "legs": [
+    {
+      "flight": "AC8776",
+      "airline": "Air Canada Express (Jazz)",
+      "from": "DTW",
+      "to": "YYZ",
+      "date": "2026-12-07",
+      "boarding": "17:55",
+      "depart": "18:20",
+      "arrive": "2026-12-07T19:35",
+      "arriveEstimated": true,
+      "gate": "D24",
+      "terminal": null,
+      "seat": "17F",
+      "zone": "4",
+      "cabin": "Economy Standard",
+      "notes": [
+        "Gate closes 15 min before departure"
+      ]
+    },
+    {
+      "flight": "AC858",
+      "airline": "Air Canada",
+      "from": "YYZ",
+      "to": "LHR",
+      "date": "2026-12-07",
+      "boarding": "22:10",
+      "depart": "23:00",
+      "arrive": "2026-12-08T10:50",
+      "arriveEstimated": true,
+      "gate": "E",
+      "terminal": "1",
+      "seat": "40K",
+      "zone": "4",
+      "cabin": "Economy Standard",
+      "notes": [
+        "Special meal: HNML",
+        "Pier E only. Exact gate not shown on pass"
+      ]
+    },
+    {
+      "flight": "AI128",
+      "airline": "Air India",
+      "from": "LHR",
+      "to": "BOM",
+      "date": "2026-12-08",
+      "boarding": null,
+      "depart": "13:30",
+      "arrive": "2026-12-09T03:40",
+      "arriveEstimated": true,
+      "gate": null,
+      "terminal": null,
+      "seat": null,
+      "zone": null,
+      "cabin": null,
+      "notes": [
+        "Known only from the bag tag. Get the boarding pass at LHR or in the app"
+      ]
+    }
+  ]
+}
