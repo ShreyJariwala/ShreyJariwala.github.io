@@ -46,6 +46,7 @@ Real trip files in this repo must be named `*.local.json` (git-ignored). The rep
 ```
 node tools/timeline.js trips/example.json 2026-12-08T12:00:00Z
 node tools/test.js   # live gate/delay/pin/misconnect/cancel checks against a mock AeroAPI response
+node tools/smoke.js  # runs every widget size and the app against stub Scriptable classes (catches code errors, not iOS rendering)
 ```
 Pretends it is that moment and prints phase, gates and layovers.
 

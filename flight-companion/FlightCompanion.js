@@ -281,216 +281,285 @@ function describeLayover(lo) {
   }
 
   // ───────────────────────────── theme ─────────────────────────────
+  // Apple-style: system colours that follow light/dark, SF type, SF Symbols.
+  // Colour only carries meaning: blue = the thing to watch, orange = needs attention,
+  // red = problem, green = boarding/live. Everything else is greyscale.
+  const dyn = (l, d) => Color.dynamic(new Color(l), new Color(d));
   const C = {
-    bg1: new Color("#0B1220"), bg2: new Color("#16233B"), card: new Color("#1E2D4A"),
-    text: new Color("#F7FAFC"), muted: new Color("#9FB0C8"), teal: new Color("#4FD1C5"),
-    green: new Color("#68D391"), amber: new Color("#F6AD55"), red: new Color("#FC8181"),
+    bg: dyn("#FFFFFF", "#1C1C1E"),
+    label: dyn("#000000", "#FFFFFF"),
+    label2: Color.dynamic(new Color("#3C3C43", 0.6), new Color("#EBEBF5", 0.6)),
+    label3: Color.dynamic(new Color("#3C3C43", 0.3), new Color("#EBEBF5", 0.3)),
+    sep: Color.dynamic(new Color("#3C3C43", 0.2), new Color("#EBEBF5", 0.2)),
+    blue: dyn("#007AFF", "#0A84FF"),
+    green: dyn("#34C759", "#30D158"),
+    orange: dyn("#FF9500", "#FF9F0A"),
+    red: dyn("#FF3B30", "#FF453A"),
   };
-  const PHASE = {
-    upcoming: ["SCHEDULED", C.muted], boarding: ["BOARDING", C.green],
-    closed: ["GATE CLOSING", C.red], inflight: ["IN FLIGHT", C.teal], landed: ["LANDED", C.muted],
+  const F = {
+    rounded: (s) => Font.boldRoundedSystemFont(s),
+    bold: (s) => Font.boldSystemFont(s),
+    semi: (s) => Font.semiboldSystemFont(s),
+    med: (s) => Font.mediumSystemFont(s),
+    reg: (s) => Font.systemFont(s),
   };
-  const LEVEL_COLOR = { risk: C.red, tight: C.red, short: C.amber, ok: C.green };
-  PHASE.cancelled = ["CANCELLED", C.red];
-  /** Status chip for a leg, including delays. */
-  function phaseLabel(l) {
-    if (l.phase === "upcoming" || l.phase === "boarding" || l.phase === "closed") {
-      if (l.delayMin >= 5 && l.phase === "upcoming") return [`DELAYED +${l.delayMin}m`, C.amber];
-    }
-    return PHASE[l.phase];
-  }
-  const fmtLocal = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  function liveLine(tl) {
-    const l = tl.legs[tl.focus];
-    return l && l.live ? `● LIVE · updated ${fmtLocal(l.liveAt)}` : "○ MANUAL · no live data";
-  }
+  const LEVEL_COLOR = { risk: C.red, tight: C.red, short: C.orange, ok: C.label2 };
 
-  function T(parent, s, size = 12, color = C.text, bold = false, lines = 1) {
+  function T(parent, s, font, color = C.label, opts = {}) {
     const t = parent.addText(String(s));
-    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.font = font;
     t.textColor = color;
-    t.lineLimit = lines;
-    t.minimumScaleFactor = 0.6;
+    t.lineLimit = opts.lines || 1;
+    t.minimumScaleFactor = opts.scale || 0.7;
+    if (opts.right) t.rightAlignText();
     return t;
   }
-  function tile(parent, label, value, color = C.text, size = 22) {
-    const s = parent.addStack();
-    s.layoutVertically();
-    s.backgroundColor = C.card;
-    s.cornerRadius = 8;
-    s.setPadding(5, 8, 5, 8);
-    T(s, label, 8, C.muted, true);
-    const v = T(s, value, size, color, true);
-    v.font = Font.boldMonospacedSystemFont(size);
-    return s;
+  function sym(parent, name, size, color) {
+    const s = SFSymbol.named(name);
+    if (!s) return null;
+    s.applyFont(Font.systemFont(size));
+    const im = parent.addImage(s.image);
+    im.imageSize = new Size(size, size);
+    im.tintColor = color;
+    return im;
   }
-  function chip(parent, text, color) {
-    const s = parent.addStack();
-    s.backgroundColor = color;
-    s.cornerRadius = 5;
-    s.setPadding(1, 5, 1, 5);
-    T(s, text, 8, new Color("#0B1220"), true);
+  const fmtLocal = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const gateText = (l) => (l.gateI.text === "TBD" ? "–" : l.gateI.text);
+  const gateColor = (l) => (l.gateI.pending ? C.orange : C.label);
+  const gateNote = (l) => (l.gateI.text === "TBD" ? "Not assigned yet" : l.gateI.pending ? "Pier only, gate TBA" : null);
+  const detailLine = (l) => [l.termI.text !== "-" ? `Terminal ${l.termI.hinted ? "~" : ""}${l.termI.text}` : null, l.seat ? `Seat ${l.seat}` : null].filter(Boolean).join(" · ");
+
+  /** The single exception worth a colour, or null when all is normal. */
+  function statusNote(l) {
+    if (l.phase === "cancelled") return ["Cancelled", C.red];
+    if (l.phase === "closed") return ["Gate closing", C.red];
+    if (l.phase === "boarding") return ["Boarding", C.green];
+    if (l.phase === "inflight") return ["In flight", C.blue];
+    if (l.delayMin >= 5 && l.phase === "upcoming") return [`Delayed ${l.delayMin} min`, C.orange];
+    return null;
   }
-  function countdown(parent, ms, prefix, size = 11, color = C.teal) {
-    const r = parent.addStack();
-    r.centerAlignContent();
-    if (prefix) T(r, prefix + " ", size, C.muted);
-    const d = r.addDate(new Date(ms));
-    d.applyRelativeStyle();
-    d.font = Font.semiboldSystemFont(size);
-    d.textColor = color;
-    d.minimumScaleFactor = 0.6;
+  function statusText(l) {
+    const n = statusNote(l);
+    if (n) return n;
+    if (l.phase === "landed") return ["Landed", C.label3];
+    return [l.live ? "On time" : "Scheduled", C.label2];
   }
 
-  /** What matters most right now, as one line. */
-  function headline(tl, now) {
+  /** What matters right now: a leg, a label, and the moment it counts down to. */
+  function hero(tl, now) {
     const l = tl.legs[tl.focus];
-    if (!l) return { text: "No trip loaded", color: C.muted };
+    if (!l) return { none: true, summary: "No trip loaded" };
     const prev = tl.legs[tl.focus - 1];
-    if (l.phase === "cancelled") return { text: `${l.flight} CANCELLED. See the airline now`, color: C.red };
-    if (l.phase === "inflight") return { text: `Lands ${fmtTime(l.arr, l.toTz)} in ${l.toCity}`, ms: l.arr, color: C.teal };
-    if (l.phase === "closed") return { text: `Gate ${l.gateI.text} closing`, ms: l.dep, color: C.red };
-    if (l.phase === "boarding") return { text: `Boarding now · Gate ${l.gateI.text}`, ms: l.dep - GATE_CLOSE_MIN * 60000, color: C.green };
-    if (prev && prev.phase === "landed" && prev.layover) {
-      return { text: `${prev.layover.city} connection · boards ${l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "TBD"}`, ms: l.brd, color: LEVEL_COLOR[prev.layover.level] };
-    }
-    const late = l.delayMin >= 5 ? ` · ${l.delayMin}m late` : "";
-    return { text: `Boards ${fmtTime(l.brd, l.fromTz)} · Gate ${l.gateI.text}${late}`, ms: l.brd, color: l.delayMin >= 5 ? C.amber : C.text };
+    const eyebrow = prev && prev.phase === "landed" ? `${prev.toCity} connection` : l.flight;
+    const base = { leg: l, eyebrow };
+    if (l.phase === "cancelled") return { ...base, label: "Cancelled", ms: null, summary: "Cancelled. See the airline now" };
+    if (l.phase === "inflight") return { ...base, label: "Lands in", ms: l.arr, summary: `Lands ${fmtTime(l.arr, l.toTz)} in ${l.toCity}` };
+    if (l.phase === "closed") return { ...base, label: "Departs in", ms: l.dep, summary: "Gate closing" };
+    if (l.phase === "boarding") return { ...base, label: "Gate closes in", ms: l.dep - GATE_CLOSE_MIN * 60000, summary: `Boarding now · Gate ${l.gateI.text}` };
+    if (l.phase === "landed") return { ...base, label: "Trip complete", ms: null, summary: "Trip complete" };
+    return l.boardingKnown
+      ? { ...base, label: "Boards in", ms: l.brd, summary: `Boards ${fmtTime(l.brd, l.fromTz)} · Gate ${l.gateI.text}` }
+      : { ...base, label: "Departs in", ms: l.dep, summary: `Departs ${fmtTime(l.dep, l.fromTz)}` };
+  }
+
+  /** One short line for the gap between two flights. */
+  function layoverShort(lo) {
+    let text = `${lo.estimated ? "~" : ""}${fmtDur(lo.minutes)} in ${lo.city}`;
+    let color = LEVEL_COLOR[lo.level];
+    if (lo.level === "risk") text = `At risk · ${text}`;
+    else if (lo.level === "tight") text = `Tight · ${text}`;
+    if (lo.terminalChange === true) { text += " · change terminal"; if (lo.level === "ok") color = C.orange; }
+    return [text, color];
   }
 
   // ───────────────────────────── widgets ─────────────────────────────
-  function baseWidget() {
+  function baseWidget(pad = 16) {
     const w = new ListWidget();
-    const g = new LinearGradient();
-    g.colors = [C.bg1, C.bg2];
-    g.locations = [0, 1];
-    w.backgroundGradient = g;
-    w.setPadding(12, 14, 12, 14);
+    w.backgroundColor = C.bg;
+    w.setPadding(pad, pad, pad, pad);
     w.url = URLScheme.forRunningScript();
     return w;
   }
-
-  function legCard(parent, l, big = true) {
-    const [label, color] = phaseLabel(l);
-    const top = parent.addStack();
-    top.centerAlignContent();
-    T(top, l.flight, 12, C.muted, true);
-    top.addSpacer(6);
-    chip(top, label, color);
-    parent.addSpacer(2);
-    const route = T(parent, `${l.from} → ${l.to}`, big ? 26 : 20, C.text, true);
-    route.font = Font.heavySystemFont(big ? 26 : 20);
-    T(parent, `${l.fromCity} to ${l.toCity}`, 10, C.muted);
+  function countdown(parent, ms, size, color = C.blue) {
+    const d = parent.addDate(new Date(ms));
+    d.applyTimerStyle();
+    d.font = F.rounded(size);
+    d.textColor = color;
+    d.leftAlignText();
+    d.minimumScaleFactor = 0.7;
+    return d;
+  }
+  function empty(w) {
+    T(w, "No trip yet", F.semi(15));
+    T(w, "Open Flight Companion in Scriptable to add one.", F.reg(12), C.label2, { lines: 3 });
+    return w;
+  }
+  function footer(parent, tl) {
+    const r = parent.addStack();
+    r.centerAlignContent();
+    const l = tl.legs[tl.focus];
+    const err = tl.meta && tl.meta.lastError;
+    if (err) T(r, `Live update failed · ${err}`, F.reg(10), C.orange);
+    else if (l && l.live) { T(r, "● ", F.reg(8), C.green); T(r, `Live · updated ${fmtLocal(l.liveAt)}`, F.reg(10), C.label2); }
+    else T(r, "Manual · no live data", F.reg(10), C.label3);
   }
 
   function smallWidget(tl, now) {
-    const w = baseWidget();
-    const l = tl.legs[tl.focus];
-    if (!l) { T(w, "Open Flight Companion to add a trip", 12, C.muted, false, 3); return w; }
-    legCard(w, l);
-    w.addSpacer(6);
-    const row = w.addStack();
-    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : l.gateLive ? C.teal : C.text, 20);
-    row.addSpacer(6);
-    tile(row, "TERM", (l.termI.hinted ? "~" : "") + l.termI.text, C.text, 20);
+    const w = baseWidget(14);
+    const h = hero(tl, now);
+    if (h.none) return empty(w);
+    const l = h.leg;
+    const top = w.addStack();
+    top.centerAlignContent();
+    T(top, h.eyebrow, F.semi(11), C.label2);
+    top.addSpacer();
+    const n = statusNote(l);
+    if (n) T(top, n[0], F.semi(11), n[1]);
+    w.addSpacer(2);
+    T(w, `${l.from} → ${l.to}`, F.bold(17));
     w.addSpacer();
-    const h = headline(tl, now);
-    if (h.ms && h.ms > now) countdown(w, h.ms, "in");
-    else T(w, h.text, 10, h.color, true);
+    T(w, "GATE", F.semi(10), C.label2);
+    T(w, gateText(l), F.rounded(42), gateColor(l));
+    w.addSpacer();
+    if (h.ms) {
+      T(w, h.label, F.med(11), C.label2);
+      countdown(w, h.ms, 20);
+    } else T(w, h.summary, F.semi(12), h.leg.phase === "cancelled" ? C.red : C.label2);
     return w;
+  }
+
+  /** Focus-leg block shared by medium and large: route and countdown left, gate right. */
+  function heroBlock(parent, h, routeSize) {
+    const l = h.leg;
+    const row = parent.addStack();
+    const left = row.addStack();
+    left.layoutVertically();
+    const top = left.addStack();
+    top.centerAlignContent();
+    T(top, h.eyebrow.toUpperCase(), F.semi(11), C.label2);
+    const n = statusNote(l);
+    if (n) { T(top, "  ·  ", F.semi(11), C.label3); T(top, n[0], F.semi(11), n[1]); }
+    left.addSpacer(2);
+    T(left, `${l.from} → ${l.to}`, F.rounded(routeSize));
+    T(left, `${l.fromCity} to ${l.toCity}`, F.reg(12), C.label2);
+    left.addSpacer();
+    if (h.ms) {
+      T(left, h.label, F.med(11), C.label2);
+      countdown(left, h.ms, 26);
+    } else T(left, h.summary, F.semi(13), l.phase === "cancelled" ? C.red : C.label2);
+    row.addSpacer();
+    const right = row.addStack();
+    right.layoutVertically();
+    T(right, "GATE", F.semi(10), C.label2, { right: true });
+    T(right, gateText(l), F.rounded(46), gateColor(l), { right: true });
+    const note = gateNote(l);
+    if (note) T(right, note, F.reg(11), C.orange, { right: true });
+    right.addSpacer(2);
+    const d = detailLine(l);
+    if (d) T(right, d, F.reg(12), C.label2, { right: true });
+    return row;
   }
 
   function mediumWidget(tl, now) {
-    const w = baseWidget();
-    const l = tl.legs[tl.focus];
-    if (!l) { T(w, "Open Flight Companion to add a trip", 12, C.muted, false, 3); return w; }
-    const body = w.addStack();
-    const left = body.addStack();
-    left.layoutVertically();
-    legCard(left, l);
-    left.addSpacer(6);
-    const row = left.addStack();
-    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : l.gateLive ? C.teal : C.text, 20);
-    row.addSpacer(5);
-    tile(row, "TERM", (l.termI.hinted ? "~" : "") + l.termI.text, C.text, 20);
-    row.addSpacer(5);
-    tile(row, "SEAT", l.seat || "-", C.text, 20);
-    body.addSpacer(14);
-
-    const right = body.addStack();
-    right.layoutVertically();
-    const h = headline(tl, now);
-    T(right, "NEXT UP", 9, C.muted, true);
-    T(right, h.text, 12, h.color, true, 3);
-    if (h.ms && h.ms > now) countdown(right, h.ms, "", 16, h.color);
-    right.addSpacer(6);
-    T(right, `Departs ${fmtTime(l.dep, l.fromTz)} ${l.from}`, 11, C.text);
-    T(right, `Arrives ${l.arriveEstimated ? "~" : ""}${fmtTime(l.arr, l.toTz)} ${l.to}`, 11, C.text);
-    if (l.layover) {
-      right.addSpacer(6);
-      T(right, describeLayover(l.layover), 10, LEVEL_COLOR[l.layover.level], true, 3);
-    }
-    right.addSpacer();
-    T(right, liveLine(tl), 8, l.live ? C.green : C.muted);
+    const w = baseWidget(16);
+    const h = hero(tl, now);
+    if (h.none) return empty(w);
+    heroBlock(w, h, 28);
     return w;
+  }
+
+  function railColumn(parent, dot, lineH, lineColor) {
+    const rail = parent.addStack();
+    rail.layoutVertically();
+    rail.size = new Size(16, 0);
+    if (dot) {
+      const d = rail.addStack();
+      d.size = new Size(16, 16);
+      d.centerAlignContent();
+      sym(d, dot[0], 15, dot[1]);
+    }
+    if (lineH > 0) {
+      const lw = rail.addStack();
+      lw.size = new Size(16, lineH);
+      lw.addSpacer();
+      const ln = lw.addStack();
+      ln.size = new Size(1.5, lineH);
+      ln.backgroundColor = lineColor;
+      lw.addSpacer();
+    }
+    return rail;
+  }
+
+  function timeline(parent, tl, H, L) {
+    const n = tl.legs.length;
+    const start = n > 3 ? Math.max(0, Math.min(tl.focus - 1, n - 3)) : 0;
+    const shown = tl.legs.slice(start, start + 3);
+    shown.forEach((l, k) => {
+      const i = start + k;
+      const done = l.phase === "landed";
+      const isFocus = i === tl.focus;
+      const dot = l.phase === "cancelled" ? ["xmark.circle.fill", C.red]
+        : done ? ["checkmark.circle.fill", C.label3]
+        : l.phase === "inflight" ? ["airplane.circle.fill", C.blue]
+        : isFocus ? ["circle.inset.filled", C.blue] : ["circle", C.label2];
+      const last = k === shown.length - 1;
+      const row = parent.addStack();
+      row.size = new Size(0, H);
+      railColumn(row, dot, last ? 0 : H - 16, done ? C.label3 : C.sep);
+      row.addSpacer(8);
+      const mid = row.addStack();
+      mid.layoutVertically();
+      T(mid, `${l.from} → ${l.to}`, F.semi(14), done ? C.label3 : C.label);
+      T(mid, `${l.flight} · ${fmtTime(l.dep, l.fromTz)}${l.delayMin >= 5 ? ` (+${l.delayMin}m)` : ""}`, F.reg(11), done ? C.label3 : l.delayMin >= 5 ? C.orange : C.label2);
+      row.addSpacer();
+      const right = row.addStack();
+      right.layoutVertically();
+      T(right, done ? "Landed" : `Gate ${gateText(l)}`, F.semi(14), done ? C.label3 : gateColor(l), { right: true });
+      if (!done) T(right, detailLine(l).replace("Terminal ", "T").replace("Seat ", ""), F.reg(11), C.label2, { right: true });
+      if (!last && l.layover) {
+        const [txt, col] = layoverShort(l.layover);
+        const lo = parent.addStack();
+        lo.size = new Size(0, L);
+        lo.centerAlignContent();
+        railColumn(lo, null, L, done ? C.label3 : C.sep);
+        lo.addSpacer(8);
+        T(lo, txt, F.med(11), done ? C.label3 : col);
+      }
+    });
   }
 
   function largeWidget(tl, now) {
-    const w = baseWidget();
-    const hd = w.addStack();
-    hd.centerAlignContent();
-    T(hd, "✈ Trip", 13, C.teal, true);
-    hd.addSpacer();
-    if (tl.legs.length) T(hd, `${tl.legs[0].from} → ${tl.legs[tl.legs.length - 1].to}`, 12, C.muted, true);
+    const w = baseWidget(16);
+    const h = hero(tl, now);
+    if (h.none) return empty(w);
+    const hb = w.addStack();
+    hb.size = new Size(0, 112);
+    heroBlock(hb, h, 28);
     w.addSpacer(8);
-    tl.legs.forEach((l, i) => {
-      const focus = i === tl.focus;
-      const card = w.addStack();
-      card.layoutVertically();
-      card.backgroundColor = focus ? C.card : new Color("#142038");
-      card.cornerRadius = 10;
-      card.setPadding(7, 10, 7, 10);
-      const [label, color] = phaseLabel(l);
-      const a = card.addStack();
-      a.centerAlignContent();
-      T(a, `${l.flight}  ${l.from} → ${l.to}`, 14, C.text, true);
-      a.addSpacer();
-      chip(a, label, color);
-      const g = l.gateI.pending ? C.amber : C.text;
-      const b = card.addStack();
-      T(b, `${fmtTime(l.dep, l.fromTz)} dep  ·  Gate `, 10, C.muted);
-      T(b, l.gateI.text, 10, g, true);
-      T(b, `  ·  T${l.termI.hinted ? "~" : ""}${l.termI.text}  ·  Seat ${l.seat || "-"}`, 10, C.muted);
-      if (l.layover) {
-        w.addSpacer(3);
-        const lo = w.addStack();
-        lo.setPadding(0, 10, 0, 0);
-        T(lo, "⏱ " + describeLayover(l.layover), 10, LEVEL_COLOR[l.layover.level], true);
-        w.addSpacer(3);
-      } else w.addSpacer(6);
-    });
+    const div = w.addStack();
+    div.size = new Size(0, 1);
+    div.backgroundColor = C.sep;
+    w.addSpacer(10);
+    timeline(w, tl, 42, 22);
     w.addSpacer();
-    const h = headline(tl, now);
-    T(w, h.text, 11, h.color, true);
-    T(w, liveLine(tl), 8, tl.legs[tl.focus] && tl.legs[tl.focus].live ? C.green : C.muted);
+    footer(w, tl);
     return w;
   }
 
+  /** Lock Screen widgets are tinted by iOS, so no custom colours here. */
   function lockWidget(family, tl, now) {
     const w = new ListWidget();
     w.url = URLScheme.forRunningScript();
-    const l = tl.legs[tl.focus];
-    if (!l) { T(w, "No trip", 12); return w; }
-    if (family === "accessoryInline") {
-      T(w, `${l.flight} · Gate ${l.gateI.text} · ${fmtTime(l.brd, l.fromTz)}`, 12);
-    } else if (family === "accessoryCircular") {
-      T(w, "GATE", 8, C.muted, true);
-      T(w, l.gateI.text, 18, C.text, true);
-    } else {
-      T(w, `${l.flight}  ${l.from}→${l.to}`, 13, C.text, true);
-      T(w, `Gate ${l.gateI.text} · T${l.termI.text} · ${l.seat || "-"}`, 12);
-      const h = headline(tl, now);
-      T(w, h.text, 11, C.muted);
+    const h = hero(tl, now);
+    if (h.none) { w.addText("No trip"); return w; }
+    const l = h.leg;
+    const add = (s, size, bold) => { const t = w.addText(s); t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size); t.lineLimit = 1; t.minimumScaleFactor = 0.7; return t; };
+    if (family === "accessoryInline") add(`${l.flight} · Gate ${gateText(l)} · ${fmtTime(l.brd, l.fromTz)}`, 12);
+    else if (family === "accessoryCircular") { add("GATE", 8, true); add(gateText(l), 20, true); }
+    else {
+      add(`${l.flight}  ${l.from} → ${l.to}`, 13, true);
+      add(`Gate ${gateText(l)} · ${detailLine(l).replace("Terminal ", "T").replace("Seat ", "")}`, 12);
+      add(h.summary, 11);
     }
     return w;
   }
@@ -499,12 +568,10 @@ function describeLayover(lo) {
     try { await refreshLive(); } catch (e) { /* widget must still render */ }
     const trip = loadTrip();
     const now = Date.now();
-    if (!trip) {
-      const w = baseWidget();
-      T(w, "Open Flight Companion in Scriptable and add a trip", 12, C.muted, false, 4);
-      return w;
-    }
-    const tl = buildTimeline(trip, now, loadLive());
+    if (!trip) return empty(baseWidget(16));
+    const live = loadLive();
+    const tl = buildTimeline(trip, now, live);
+    tl.meta = live.__meta || {};
     let w;
     if (family && family.startsWith("accessory")) w = lockWidget(family, tl, now);
     else if (family === "large" || family === "extraLarge") w = largeWidget(tl, now);
@@ -616,18 +683,25 @@ Rules:
   }
 
   // ───────────────────────────── app UI ─────────────────────────────
-  function row(table, title, sub, opts = {}) {
+  // Grouped-list look: section headers, one big route per leg, a four-column data row, quiet captions.
+  function addRow(table, cells, o = {}) {
     const r = new UITableRow();
-    r.height = opts.height || 56;
-    r.backgroundColor = opts.bg || C.bg2;
-    const c = r.addText(title, sub);
-    c.titleFont = Font.boldSystemFont(opts.size || 17);
-    c.titleColor = opts.color || C.text;
-    c.subtitleFont = Font.systemFont(13);
-    c.subtitleColor = opts.subColor || C.muted;
-    if (opts.onSelect) { r.onSelect = opts.onSelect; r.dismissOnSelect = false; }
+    r.height = o.height || 48;
+    cells.forEach((c) => {
+      const cell = r.addText(c.title, c.sub);
+      cell.widthWeight = c.w || 100;
+      cell.titleFont = c.tf || F.semi(17);
+      cell.titleColor = c.color || C.label;
+      cell.subtitleFont = c.sf || F.reg(13);
+      cell.subtitleColor = c.subColor || C.label2;
+      if (c.right) cell.rightAligned();
+    });
+    if (o.onSelect) { r.onSelect = o.onSelect; r.dismissOnSelect = false; }
     table.addRow(r);
+    return r;
   }
+  const sectionHeader = (table, text) => addRow(table, [{ title: text.toUpperCase(), tf: F.semi(12), color: C.label2 }], { height: 40 });
+  const spacerRow = (table, h = 8) => addRow(table, [{ title: "" }], { height: h });
 
   async function runApp() {
     const table = new UITable();
@@ -637,53 +711,76 @@ Rules:
       table.removeAllRows();
       const trip = loadTrip();
       if (!trip) {
-        row(table, "No trip yet", "Scan a boarding pass or load the sample below.");
+        addRow(table, [{ title: "No trip yet", sub: "Scan a boarding pass or paste a trip below.", tf: F.rounded(24), sf: F.reg(15) }], { height: 80 });
       } else {
         const now = Date.now();
         const live = loadLive();
         const tl = buildTimeline(trip, now, live);
-        row(table, trip.passenger || "Trip", `PNR ${trip.pnr || "-"}${trip.bag ? `  ·  Bag tagged to ${trip.bag.to}` : ""}`, { bg: C.bg1, height: 64 });
-        const h = headline(tl, now);
         const meta = live.__meta || {};
-        row(table, h.text, `${liveLine(tl)}${meta.lastError ? `  ·  ${meta.lastError}` : ""}`, { color: h.color, bg: C.card, height: 64 });
+        const h = hero(tl, now);
+        const hl = h.leg;
+        addRow(table, [{
+          title: h.summary, tf: F.rounded(26),
+          color: hl && hl.phase === "cancelled" ? C.red : C.label,
+          sub: `${trip.passenger || "Trip"} · PNR ${trip.pnr || "-"}${trip.bag ? ` · Bag to ${trip.bag.to}` : ""}`, sf: F.reg(13),
+        }], { height: 84 });
+        const liveSub = meta.lastError ? `Live update failed: ${meta.lastError}` : hl && hl.live ? `Live · updated ${fmtLocal(hl.liveAt)}` : "Manual · no live data";
+        addRow(table, [{ title: liveSub, tf: F.reg(12), color: meta.lastError ? C.orange : hl && hl.live ? C.green : C.label3 }], { height: 28 });
+
+        sectionHeader(table, "Itinerary");
         tl.legs.forEach((l, i) => {
-          const [label, color] = phaseLabel(l);
-          row(table, `${l.flight}  ${l.from} → ${l.to}`, `${fmtDay(l.dep, l.fromTz)} · ${l.airline || ""} · ${label}`, {
-            color: i === tl.focus ? C.teal : C.text, bg: C.bg1, size: 19, height: 60, subColor: color,
-            onSelect: async () => { await editLeg(l); render(); table.reload(); },
-          });
-          const g = `Gate ${l.gateI.text}${l.gateI.pending ? " (pending)" : ""}  ·  Terminal ${l.termI.hinted ? "~" : ""}${l.termI.text}  ·  Seat ${l.seat || "-"}`;
-          const times = `Boards ${l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "TBD"} · Departs ${fmtTime(l.dep, l.fromTz)} · Arrives ${l.arriveEstimated ? "~" : ""}${fmtTime(l.arr, l.toTz)} (${l.toCity})${l.arrGate ? ` · arrival gate ${l.arrGate}` : ""}${l.baggage ? ` · belt ${l.baggage}` : ""}`;
-          row(table, g, times, { bg: C.bg1, size: 14, height: 56, onSelect: async () => { await editLeg(l); render(); table.reload(); } });
-          if (l.layover) row(table, "⏱ " + describeLayover(l.layover), `Gate closes ${GATE_CLOSE_MIN} min before departure of ${l.layover.next}`, { color: LEVEL_COLOR[l.layover.level], bg: C.bg2, size: 14, height: 56 });
+          const done = l.phase === "landed";
+          const edit = async () => { await editLeg(l); render(); table.reload(); };
+          const [st, stColor] = statusText(l);
+          addRow(table, [
+            { title: `${l.from} → ${l.to}`, sub: `${l.flight} · ${fmtDay(l.dep, l.fromTz)}${l.airline ? ` · ${l.airline}` : ""}`, tf: F.rounded(24), color: done ? C.label3 : i === tl.focus ? C.blue : C.label, w: 72 },
+            { title: st, tf: F.semi(13), color: stColor, w: 28, right: true },
+          ], { height: 64, onSelect: edit });
+          const col = (value, label, color) => ({ title: value, sub: label, tf: F.rounded(20), color: done ? C.label3 : color || C.label, w: 25 });
+          addRow(table, [
+            col(gateText(l), l.gateI.pending && l.gateI.text !== "TBD" ? "Gate (pier)" : "Gate", gateColor(l)),
+            col(l.termI.text === "-" ? "–" : `${l.termI.hinted ? "~" : ""}${l.termI.text}`, "Terminal"),
+            col(l.seat || "–", "Seat"),
+            col(l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "–", "Boards", l.delayMin >= 5 ? C.orange : C.label),
+          ], { height: 56, onSelect: edit });
+          const arrive = `${l.arriveEstimated ? "~" : ""}${fmtTime(l.arr, l.toTz)} ${l.toCity}${l.arrGate ? ` · gate ${l.arrGate}` : ""}${l.baggage ? ` · belt ${l.baggage}` : ""}`;
+          addRow(table, [{ title: `Departs ${fmtTime(l.dep, l.fromTz)} · Arrives ${arrive}`, tf: F.reg(13), color: C.label2 }], { height: 32, onSelect: edit });
+          if (l.layover) {
+            const [txt, color] = layoverShort(l.layover);
+            addRow(table, [{ title: `${txt}${l.layover.bagsThrough ? " · bags through" : ""}`, tf: F.med(13), color: done ? C.label3 : color, sub: `Gate closes ${GATE_CLOSE_MIN} min before ${l.layover.next} departs`, sf: F.reg(11), subColor: C.label3 }], { height: 52 });
+          }
+          spacerRow(table, 6);
         });
       }
-      const act = (title, sub, fn) => row(table, title, sub, { bg: C.bg1, color: C.teal, height: 48, onSelect: async () => { await fn(); render(); table.reload(); } });
-      row(table, "", "", { height: 12, bg: C.bg2 });
-      act("📷 Scan boarding pass / itinerary", "Photo → Claude → structured trip", async () => { await scanFlow(); });
-      act("📋 Paste trip JSON", "From clipboard", async () => {
+
+      const act = (title, sub, fn) => addRow(table, [{ title, sub, color: C.blue, tf: F.reg(17), sf: F.reg(12), subColor: C.label3 }], { height: 54, onSelect: async () => { await fn(); render(); table.reload(); } });
+      sectionHeader(table, "Trip");
+      act("Scan boarding pass or itinerary", "Photos to structured trip, using Claude", async () => { await scanFlow(); });
+      act("Paste trip JSON", "From the clipboard", async () => {
         try { saveTrip(JSON.parse(Pasteboard.paste())); } catch (e) { const a = new Alert(); a.title = "Clipboard is not valid trip JSON"; a.addAction("OK"); await a.present(); }
       });
-      act("🔑 Set API key", "Stored in the iOS Keychain", async () => {
-        const a = new Alert(); a.title = "Anthropic API key"; a.addSecureTextField("sk-ant-..."); a.addAction("Save"); a.addCancelAction("Cancel");
-        if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(KEY_NAME, a.textFieldValue(0).trim());
-      });
-      act("🔄 Refresh live status now", "Gate, terminal, delays (FlightAware)", async () => {
+      act("Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
+      sectionHeader(table, "Live status");
+      act("Refresh live status now", "Gate, terminal and delays from FlightAware", async () => {
         const r = await refreshLive(true);
         const a = new Alert(); a.title = r.ok ? "Live status updated" : "Live status failed"; a.message = r.ok ? `${r.calls} flight(s) checked.` : r.reason; a.addAction("OK"); await a.present();
       });
-      act("📡 Set live-status key", "FlightAware AeroAPI key, stored in Keychain", async () => {
-        const a = new Alert(); a.title = "FlightAware AeroAPI key"; a.message = "Create one at flightaware.com/aeroapi (free Personal tier)."; a.addSecureTextField("AeroAPI key"); a.addAction("Save"); a.addCancelAction("Cancel");
+      act("Set live-status key", "FlightAware AeroAPI key, stored in Keychain", async () => {
+        const a = new Alert(); a.title = "FlightAware AeroAPI key"; a.message = "Create one at flightaware.com/aeroapi."; a.addSecureTextField("AeroAPI key"); a.addAction("Save"); a.addCancelAction("Cancel");
         if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(AERO_KEY_NAME, a.textFieldValue(0).trim());
       });
-      act("🪟 Preview widgets", "Small · Medium · Large", async () => {
+      sectionHeader(table, "Setup");
+      act("Set Anthropic API key", "Needed for scanning, stored in Keychain", async () => {
+        const a = new Alert(); a.title = "Anthropic API key"; a.addSecureTextField("sk-ant-..."); a.addAction("Save"); a.addCancelAction("Cancel");
+        if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(KEY_NAME, a.textFieldValue(0).trim());
+      });
+      act("Preview widgets", "Small, medium, large", async () => {
         const a = new Alert(); a.title = "Preview"; ["Small", "Medium", "Large"].forEach((s) => a.addAction(s)); a.addCancelAction("Close");
         const i = await a.presentSheet();
         if (i === 0) await (await buildWidget("small")).presentSmall();
         if (i === 1) await (await buildWidget("medium")).presentMedium();
         if (i === 2) await (await buildWidget("large")).presentLarge();
       });
-      act("🗑 Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
     };
     try { await refreshLive(); } catch (e) { /* offline is fine */ }
     render();
