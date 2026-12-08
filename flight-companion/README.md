@@ -72,6 +72,15 @@ node tools/smoke.js  # runs every widget size and the app against stub Scriptabl
 ```
 Pretends it is that moment and prints phase, gates and layovers.
 
+### Parser accuracy test (ten synthetic passes)
+`tools/synth` renders ten fake passes (Air Canada, United with 12-hour clocks, British Airways, Lufthansa, Emirates, Air India, WestJet, a Delta-style wallet pass, two Air Canada passes stacked in one photo, and a bag tag), degrades half of them like phone photos (tilt, blur, JPEG), OCRs them with Tesseract, parses, and scores every field against known answers (`truth.json`).
+```
+node tools/synth/score-saved.js            # offline: saved OCR text, fails if accuracy drops below its floor
+node tools/synth/gen.js out/png && python3 tools/synth/degrade.py out/png out/jpg
+node tools/synth/eval.js out/jpg 11 --fails   # needs tesseract installed
+```
+Current scores (87 fields, 13 flights): 98% on photo-like images with sparse-text OCR, 89-94% on the other modes. Tesseract is not Apple's OCR, so treat this as a stress test of layout variety, not a promise about your phone. What it still misses are OCR-level errors a parser should not guess at: `VA` for `UA`, `Decs` for `Dec 8`, a smudged date, `349` for `34J`. Those surface as "no seat/date found" on the review screen, and the Claude fallback fills them if a key is set.
+
 ## Roadmap
 - Walking-time estimate per terminal change.
 - Multiple trips.

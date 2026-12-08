@@ -1,0 +1,13 @@
+TESTER ALEX MARIE
+ECO FLEX
+ETKT 0141234500001
+Frequent flyer/Voyageur assidu  Aeroplan
+Flight/Vol Date From/De Destination
+AC 0407 O9DEC YUL MONTREAL YYZ TORONTO
+08:15 24 6A
+Boarding time : Gate Seat
+Heure d'embarquement Porte Place
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+Departure time/Heure de depart 08:45
+Cabin Cabine Y Zone 3 Flight Vol AC0407. Seat Place 6A  Remarks/Observations SIXF
+Boarding Pass | Carte d'acces a bord

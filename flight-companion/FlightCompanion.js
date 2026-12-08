@@ -36,10 +36,44 @@ const AIRPORTS = {
   YVR: { city: "Vancouver", tz: "America/Vancouver", ll: [49.19, -123.18] },
   FRA: { city: "Frankfurt", tz: "Europe/Berlin", ll: [50.03, 8.57] },
   DXB: { city: "Dubai", tz: "Asia/Dubai", ll: [25.25, 55.36] },
+  ATL: { city: "Atlanta", tz: "America/New_York", ll: [33.64, -84.43] },
+  BOS: { city: "Boston", tz: "America/New_York", ll: [42.36, -71.01] },
+  MIA: { city: "Miami", tz: "America/New_York", ll: [25.79, -80.29] },
+  IAD: { city: "Washington", tz: "America/New_York", ll: [38.95, -77.46] },
+  MCO: { city: "Orlando", tz: "America/New_York", ll: [28.43, -81.31] },
+  DFW: { city: "Dallas", tz: "America/Chicago", ll: [32.9, -97.04] },
+  DEN: { city: "Denver", tz: "America/Denver", ll: [39.86, -104.67] },
+  PHX: { city: "Phoenix", tz: "America/Phoenix", ll: [33.43, -112.01] },
+  LAX: { city: "Los Angeles", tz: "America/Los_Angeles", ll: [33.94, -118.41] },
+  SEA: { city: "Seattle", tz: "America/Los_Angeles", ll: [47.45, -122.31] },
+  LAS: { city: "Las Vegas", tz: "America/Los_Angeles", ll: [36.08, -115.15] },
+  YUL: { city: "Montreal", tz: "America/Toronto", ll: [45.47, -73.74] },
+  YOW: { city: "Ottawa", tz: "America/Toronto", ll: [45.32, -75.67] },
+  YYC: { city: "Calgary", tz: "America/Edmonton", ll: [51.11, -114.02] },
+  YEG: { city: "Edmonton", tz: "America/Edmonton", ll: [53.31, -113.58] },
+  YHZ: { city: "Halifax", tz: "America/Halifax", ll: [44.88, -63.51] },
+  CDG: { city: "Paris", tz: "Europe/Paris", ll: [49.01, 2.55] },
+  AMS: { city: "Amsterdam", tz: "Europe/Amsterdam", ll: [52.31, 4.76] },
+  MAD: { city: "Madrid", tz: "Europe/Madrid", ll: [40.49, -3.57] },
+  FCO: { city: "Rome", tz: "Europe/Rome", ll: [41.8, 12.24] },
+  MUC: { city: "Munich", tz: "Europe/Berlin", ll: [48.35, 11.79] },
+  ZRH: { city: "Zurich", tz: "Europe/Zurich", ll: [47.46, 8.55] },
+  IST: { city: "Istanbul", tz: "Europe/Istanbul", ll: [41.26, 28.74] },
+  DOH: { city: "Doha", tz: "Asia/Qatar", ll: [25.27, 51.61] },
+  AUH: { city: "Abu Dhabi", tz: "Asia/Dubai", ll: [24.43, 54.65] },
+  SIN: { city: "Singapore", tz: "Asia/Singapore", ll: [1.36, 103.99] },
+  HKG: { city: "Hong Kong", tz: "Asia/Hong_Kong", ll: [22.31, 113.91] },
+  NRT: { city: "Tokyo", tz: "Asia/Tokyo", ll: [35.77, 140.39] },
+  SYD: { city: "Sydney", tz: "Australia/Sydney", ll: [-33.94, 151.18] },
+  BLR: { city: "Bengaluru", tz: "Asia/Kolkata", ll: [13.2, 77.71] },
+  MAA: { city: "Chennai", tz: "Asia/Kolkata", ll: [12.99, 80.17] },
+  HYD: { city: "Hyderabad", tz: "Asia/Kolkata", ll: [17.24, 78.43] },
+  CCU: { city: "Kolkata", tz: "Asia/Kolkata", ll: [22.65, 88.45] },
+  GOI: { city: "Goa", tz: "Asia/Kolkata", ll: [15.38, 73.83] },
 };
 // Fixed offsets (minutes), used only if Intl time zone support is missing.
 const STD_OFFSET = {
-  "America/Detroit": -300, "America/Toronto": -300, "America/New_York": -300,
+  "America/Detroit": -300, "America/Toronto": -300, "America/New_York": -300, "America/Chicago": -360, "America/Denver": -420, "America/Edmonton": -420, "America/Los_Angeles": -480, "America/Vancouver": -480, "Europe/Paris": 60, "Europe/Berlin": 60, "Asia/Dubai": 240,
   "Europe/London": 0, "Asia/Kolkata": 330,
 };
 // Typical terminals. Shown with "~" and never trusted over what the pass says.
@@ -234,13 +268,17 @@ function describeLayover(lo) {
 // Label-anchored regexes, so column/line order from the OCR engine matters little.
 const MON = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC";
 const MONTHS = MON.split("|");
-const CARRIERS = { AC: "Air Canada", AI: "Air India", BA: "British Airways", LH: "Lufthansa", UA: "United", DL: "Delta", AA: "American Airlines", EK: "Emirates", QR: "Qatar Airways", WS: "WestJet", VS: "Virgin Atlantic" };
+const CARRIERS = {
+  AC: "Air Canada", AI: "Air India", BA: "British Airways", LH: "Lufthansa", UA: "United", DL: "Delta", AA: "American Airlines", EK: "Emirates", QR: "Qatar Airways",
+  WS: "WestJet", VS: "Virgin Atlantic", KL: "KLM", AF: "Air France", SQ: "Singapore Airlines", EY: "Etihad", TK: "Turkish Airlines", QF: "Qantas", NH: "ANA", JL: "Japan Airlines",
+  CX: "Cathay Pacific", LX: "Swiss", OS: "Austrian", SK: "SAS", AY: "Finnair", IB: "Iberia", AZ: "ITA Airways", WN: "Southwest", B6: "JetBlue", AS: "Alaska", AM: "Aeromexico", "6E": "IndiGo", UK: "Vistara",
+};
 const SSR = {
   HNML: "Hindu non-vegetarian meal", VGML: "Vegan meal", AVML: "Asian vegetarian meal", VJML: "Vegetarian Jain meal", KSML: "Kosher meal",
   MOML: "Muslim meal", DBML: "Diabetic meal", GFML: "Gluten-free meal", CHML: "Child meal", BBML: "Baby meal", NLML: "Low-lactose meal",
 };
-const RE_FD = new RegExp(`\\b([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+(\\d{1,2})(${MON})\\b`);
-const RE_BAGLEG = new RegExp(`\\b([A-Z]{3})\\s+([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+(\\d{1,2})(${MON})\\s+(\\d{1,2})[:.](\\d{2})\\b`, "g");
+const RE_FD = new RegExp(`\\b([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+(?<![0-9])([OQD]?\\d{1,2})(${MON})\\b`);
+const RE_BAGLEG = new RegExp(`\\b([A-Z]{3})\\s+([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+[=~_-]?(?<![0-9])([OQD]?\\d{1,2})(${MON})\\s+(\\d{1,2})[:.](\\d{2})\\b`, "g");
 const NAME_NO = /\b(AIR|CANADA|ECO|ECONOMY|PREMIUM|BUSINESS|STANDARD|BASIC|FLEX|BOARDING|PASS|CARTE|FLIGHT|VOL|DATE|GATE|PORTE|SEAT|PLACE|CABIN|CABINE|ZONE|FREQUENT|FLYER|DEPARTURE|TIME|FROM|DESTINATION|REMARKS|OBSERVATIONS|OPER|EXPRESS|STAR|ALLIANCE|MEMBER|HEURE|ETKT|AEROPLAN|MEMBRE)\b/;
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -304,53 +342,126 @@ function findName(t) {
 }
 const longer = (a, b) => (!a ? b : !b ? a : b.startsWith(a) && b.length > a.length ? b : a);
 
+const STOP3 = new Set(["AIR", "THE", "FOR", "ECO", "PAX", "PNR", "FLT", "VOL", "DAY", "AND", "NEW", "MRS", "MSS", "MIN", "VIP", "TSA", "SEQ", "BAG", "GMT", "ETA", "DEP", "ARR", "VIA", "OPS", "TOO", "USA", "VON", "DER", "DIE", "UND", "AVL", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT", ...MONTHS]);
+const RE_DATE_A = new RegExp(`(?<![0-9])([OQD]?\\d{1,2})\\s?(${MON})\\b(?:\\s?(20\\d{2})\\b|(\\d{2})\\b)?`);
+const RE_DATE_B = new RegExp(`\\b(${MON})[A-Z]*\\.?\\s+(\\d{1,2})\\b`);
+const RE_CARRIER_FLIGHT = new RegExp(`\\b(AL|${Object.keys(CARRIERS).join("|")})\\s?(\\d{1,4})\\b`);
+const to24 = (h, m, ap) => hhmm(((+h % 12) + (ap === "PM" ? 12 : 0)) % 24, m);
+/** OCR sometimes misreads one letter of a month ("PEC"). Fix it only when exactly one month is one letter away. */
+function fixMonths(text) {
+  return text.replace(/(?<![0-9])([OQD]?\d{1,2})\s?([A-Z]{3})\b/g, (m, day, tok) => {
+    if (MONTHS.includes(tok)) return m;
+    const near = MONTHS.filter((mo) => [...mo].filter((c, i) => c !== tok[i]).length === 1);
+    return near.length === 1 ? day + near[0] : m;
+  });
+}
+const zeroFix = (s) => s.replace(/[OQD]/g, "0");
+const fixCarrier = (c) => (c === "AL" ? "AI" : c); // OCR reads Air India's "AI" as "Al"
+
+function dateFrom(day, mon, year, today) {
+  if (!year) return inferDate(day, mon, today);
+  const y = String(year).length === 2 ? 2000 + +year : +year;
+  return `${y}-${String(MONTHS.indexOf(mon) + 1).padStart(2, "0")}-${String(+day).padStart(2, "0")}`;
+}
+
+/**
+ * Fields are recognised by shape first (gate B36, seat 23A, times, dates), labels second.
+ * That survives column layouts ("labels, then a row of values") and dropped or garbled labels.
+ */
 function parseBoardingPass(raw, today) {
-  const t = raw.toUpperCase().replace(/\|/g, " ");
-  const m = t.match(RE_FD);
-  if (!m) return null;
-  const leg = { flight: m[1] + m[2], date: inferDate(m[3], m[4], today) };
-  const route = t.slice(m.index + m[0].length).match(/^\s*([A-Z]{3})\s+([A-Z][A-Z .'-]*?)\s+(?:DESTINATION\s+)?([A-Z]{3})\s+([A-Z][A-Z .'-]*)/);
-  if (route) {
+  let t = fixMonths(raw.toUpperCase().replace(/[|_]/g, " ").replace(/¢/g, "C"));
+  t = t.replace(/\b(\d{1,2})\s?[:.]\s?(\d{2})\s?(AM|PM)\b/g, (_, h, m, ap) => to24(h, m, ap)); // 12-hour clocks -> 24-hour
+  const spans = []; // text we must not mistake for gate/terminal numbers
+  const mark = (m) => m && spans.push([m.index, m.index + m[0].length]);
+  let flight = null, date = null, routeAt = -1;
+  const fd = t.match(RE_FD);
+  if (fd) {
+    flight = fixCarrier(fd[1]) + String(+fd[2]);
+    date = inferDate(zeroFix(fd[3]), fd[4], today);
+    routeAt = fd.index + fd[0].length;
+    mark(fd);
+  } else {
+    const dm = t.match(RE_DATE_A);
+    const dm2 = dm ? null : t.match(RE_DATE_B);
+    if (dm) { date = dateFrom(zeroFix(dm[1]), dm[2], dm[3] || dm[4], today); mark(dm); }
+    else if (dm2) { date = dateFrom(dm2[2], dm2[1], null, today); mark(dm2); }
+    const f = t.match(/(?:FLIGHT|FLT|VOL|FLUG)\W{0,14}([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{1,4})\b/) || t.match(RE_CARRIER_FLIGHT);
+    if (f) { flight = fixCarrier(f[1]) + String(+f[2]); mark(f); }
+  }
+  if (!flight) return null;
+  const leg = { flight, date };
+
+  // Route: "DTW DETROIT YYZ TORONTO" after the date, else the first two airport-shaped codes.
+  const route = routeAt >= 0 ? t.slice(routeAt).match(/^\s*([A-Z]{3})\s+([A-Z][A-Z .'-]*?)\s+(?:DESTINATION\s+)?([A-Z]{3})\s+([A-Z][A-Z .'-]*)/) : null;
+  if (route && !STOP3.has(route[1]) && !STOP3.has(route[3])) {
     leg.from = route[1]; leg.to = route[3];
     if (!AIRPORTS[route[1]]) leg.fromCity = titleCase(route[2].trim());
     if (!AIRPORTS[route[3]]) leg.toCity = titleCase(route[4].split(/\s{2,}|\n/)[0].trim());
   } else {
-    const codes = [...new Set((t.match(/\b[A-Z]{3}\b/g) || []).filter((c) => AIRPORTS[c]))];
-    if (codes.length >= 2) { leg.from = codes[0]; leg.to = codes[1]; }
+    const codes = [...new Set((t.match(/\b[A-Z]{3}\b/g) || []).filter((c) => !STOP3.has(c) && !CARRIERS[c]))];
+    const known = codes.filter((c) => AIRPORTS[c]);
+    const pick = known.length >= 2 ? known : codes;
+    if (pick.length >= 2) { leg.from = pick[0]; leg.to = pick[1]; }
   }
+
+  // Times
   const TIME = "(\\d{1,2})\\s?[:.]\\s?(\\d{2})";
   const tm = (label) => { const x = t.match(new RegExp(`${label}[^0-9]{0,90}?${TIME}`)); return x ? hhmm(x[1], x[2]) : null; };
-  leg.boarding = tm("BOARDING\\s*TIME");
-  leg.depart = tm("DEPARTURE\\s*TIME");
-  // Value-row layout: labels first, then "17:55 D24 17F".
+  leg.boarding = tm("[BJ]OARD\\w*(?:\\s*TIME)?");
+  leg.depart = tm("DEPARTURE\\s*TIME") || tm("DEP\\w*\\.?(?:\\s*TIME)?");
+  if (leg.boarding && leg.boarding === leg.depart) leg.boarding = leg.depart = null; // both labels grabbed the same value
   const row = t.match(new RegExp(`\\b${TIME}\\s+([A-Z]{1,2}\\d{1,3}|\\d{1,3}[A-Z]?|[A-Z])\\s+(\\d{1,3}[A-K])\\b`));
-  const gate = [...t.matchAll(/GATE\s*(?:\/?\s*PORTE)?\s*:?\s*([A-Z]{0,2}\d{1,3}[A-Z]?|[A-Z])\b/g)].map((x) => x[1])[0];
-  leg.gate = gate || (row ? row[3] : null);
   if (!leg.boarding && row) leg.boarding = hhmm(row[1], row[2]);
   if (!leg.depart || !leg.boarding) {
-    const all = [...new Set([...t.matchAll(new RegExp(`\\b${TIME}\\b`, "g"))].map((x) => hhmm(x[1], x[2])))].sort();
-    if (!leg.depart && all.length) leg.depart = all[all.length - 1];
-    if (!leg.boarding) leg.boarding = all.filter((x) => x < (leg.depart || "99:99")).pop() || null;
+    const all = [...new Set([...t.matchAll(new RegExp(`\\b${TIME}\\b`, "g"))].map((x) => hhmm(x[1], x[2])))];
+    const sorted = all.slice().sort();
+    if (!leg.depart && sorted.length) leg.depart = sorted[sorted.length - 1];
+    if (!leg.boarding) leg.boarding = sorted.filter((x) => x < (leg.depart || "99:99")).pop() || null;
   }
-  // Garbled labels: the gate is the letter+digits token right after the boarding time ("17: 55 Corte D24").
-  if (!leg.gate && leg.boarding) {
-    const at = t.search(new RegExp(`${TIME}`));
-    const after = at >= 0 ? t.slice(at).match(new RegExp(`${TIME}[^0-9A-Z]*(?:[A-Z]{3,}\\s+)?([A-Z]{1,2}\\d{1,3}[A-Z]?)\\b`)) : null;
-    if (after) leg.gate = after[3];
-  }
-  const term = t.match(/TERMINAL\s*:?\s*([A-Z0-9]{1,2})\b/);
-  leg.terminal = term ? term[1] : null;
-  const seat = t.match(/SEAT\s*(?:\/?\s*PLACE)?\s*:?\s*(\d{1,3}[A-K])\b/) || (row ? [null, row[4]] : null);
-  // Split or garbled "Seat" label: take the seat-shaped token that shows up most (it is printed twice).
-  const seatTokens = (t.match(/\b\d{1,2}[A-K]\b/g) || []);
+
+  // Seat: labelled, else the most repeated seat-shaped token.
+  const seatTokens = t.match(/\b\d{1,2}[A-K]\b/g) || [];
   const topSeat = [...new Set(seatTokens)].sort((a, b) => seatTokens.filter((x) => x === b).length - seatTokens.filter((x) => x === a).length)[0];
-  leg.seat = seat ? seat[1] : topSeat || null;
-  const zone = t.match(/ZONE\s*:?\s*(\d)\b/);
+  const seatL = t.match(/SEAT\s*(?:\/?\s*PLACE)?\s*:?\s*(\d{1,3}[A-K])\b/);
+  leg.seat = seatL ? seatL[1] : (row ? row[4] : null) || topSeat || null;
+
+  // Gate: labelled, value row, letter+digits shape, token after the boarding time, then a lone number.
+  const gateL = [...t.matchAll(/GATE\s*(?:\/?\s*PORTE)?\s*:?\s*([A-Z]{0,2}\d{1,3}[A-Z]?|[A-Z])\b/g)].map((x) => x[1]).find((g) => g !== leg.seat);
+  let gate = gateL || (row ? row[3] : null);
+  if (!gate) {
+    const shaped = [...t.matchAll(/\b([A-Z]\d{1,3})\b/g)].map((x) => x[1]).filter((g) => !/^T\d$/.test(g));
+    gate = shaped[0] || null;
+  }
+  if (!gate && leg.boarding) {
+    const at = t.search(new RegExp(TIME));
+    const after = at >= 0 ? t.slice(at).match(new RegExp(`${TIME}[^0-9A-Z]*(?:[A-Z]{3,}\\s+)?([A-Z]{1,2}\\d{1,3}[A-Z]?)\\b`)) : null;
+    if (after) gate = after[3];
+  }
+  [RE_DATE_A, RE_DATE_B].forEach((re) => mark(t.match(re)));
+  const nums = [...t.matchAll(/(?<![A-Z0-9:.\/'-])(\d{1,3})(?![A-Z0-9:.\/]|\s*(?:MIN|MINUTE|KG|LB))/g)]
+    .filter((x) => !spans.some(([a, b]) => x.index >= a && x.index < b))
+    .filter((x) => !/(?:ZONE|GROUP|SEQ|COUPON)[ :\t]*$/.test(t.slice(Math.max(0, x.index - 12), x.index)))
+    .map((x) => x[1]);
+  const termL = t.match(/TERMINAL\s*:?\s*([A-Z0-9]{1,2})\b/);
+  let terminal = termL && !/^(GA|SE|BO)/.test(termL[1]) && !CARRIERS[termL[1]] ? termL[1] : null;
+  const hasT = /TERMINAL/.test(t), hasG = /GATE/.test(t);
+  let rest = nums.slice();
+  if (!terminal && hasT && gate && rest.length) terminal = rest.shift();
+  else if (!terminal && hasT && !gate && rest.length >= 2 && t.indexOf("TERMINAL") < t.indexOf("GATE")) terminal = rest.shift();
+  if (/GROUP|ZONE/.test(t) && rest.length >= 2 && rest.some((x) => x.length >= 2)) rest = rest.filter((x) => x.length >= 2); // a lone digit is probably the group
+  if (!gate && rest.length && (hasG || rest.length === 1)) gate = rest[0]; // without a Gate label, only a single leftover number is trusted
+  // "1 C12 24B ...": a lone digit read as the gate while a gate-shaped token exists is really the terminal.
+  const shapedGate = [...t.matchAll(/\b([A-Z]\d{1,3})\b/g)].map((x) => x[1]).filter((g) => !/^T\d$/.test(g))[0];
+  if (gate && /^\d{1,2}$/.test(gate) && shapedGate && hasT) { terminal = terminal || gate; gate = shapedGate; }
+  leg.gate = gate;
+  leg.terminal = terminal;
+
+  const zone = t.match(/(?:ZONE|GROUP)\s*:?\s*(\d)\b/);
   leg.zone = zone ? zone[1] : null;
   const fare = t.match(/^\s*((?:ECO|ECONOMY|PREMIUM|BUSINESS|SIGNATURE|COMFORT|FIRST)[A-Z ]*)$/m);
   leg.cabin = fare ? titleCase(fare[1].trim()) : null;
   const oper = t.match(/OPER\s*BY\s*\/?\s*EXPL\s*PAR\s*:\s*([^\n]+)/);
-  leg.airline = oper ? titleCase(oper[1].trim()) : CARRIERS[m[1]] || null;
+  leg.airline = oper ? titleCase(oper[1].trim()) : CARRIERS[flight.slice(0, 2)] || null;
   const notes = [];
   const rem = t.match(/REMARKS\s*\/?\s*OBSERVATIONS?\s*([A-Z0-9 ]+)/);
   (rem ? rem[1].split(/\s+/) : []).filter((c) => SSR[c]).forEach((c) => notes.push(`${SSR[c]} (${c})`));
@@ -361,12 +472,12 @@ function parseBoardingPass(raw, today) {
 }
 
 function parseBagTag(raw, today) {
-  const t = raw.toUpperCase();
+  const t = fixMonths(raw.toUpperCase().replace(/_/g, " "));
   const ms = [...t.matchAll(RE_BAGLEG)];
   if (!ms.length || /ETKT|BOARDING\s*TIME|PORTE/.test(t)) return null;
   const chrono = ms.slice().reverse(); // tags list the final destination first
   const legs = chrono.map((x, i) => ({
-    flight: x[2] + x[3], date: inferDate(x[4], x[5], today), to: x[1], from: i ? chrono[i - 1][1] : null, depart: hhmm(x[6], x[7]),
+    flight: fixCarrier(x[2]) + String(+x[3]), date: inferDate(zeroFix(x[4]), x[5], today), to: x[1], from: i ? chrono[i - 1][1] : null, depart: hhmm(x[6], x[7]),
   }));
   const pnr = t.match(/\b([A-Z0-9]{6})\s+\d+\s*\/\s*(?:KG|LB)\b/);
   const num = t.match(/\b(\d)\s?(\d{3})\s+([A-Z]{2})\s+(\d{6})\b/);
