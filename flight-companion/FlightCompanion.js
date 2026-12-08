@@ -18,10 +18,11 @@ const TRIP_FILE = "flight-companion-trip.json";
 const KEY_NAME = "flight-companion.anthropic-key";
 const AERO_KEY_NAME = "flight-companion.aeroapi-key"; // FlightAware AeroAPI (live gates/delays)
 const LIVE_FILE = "flight-companion-live.json";
+const PEOPLE_FILE = "flight-companion-people.json"; // [{ name, phone }] for "Send update"
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v12"; // bump on every change so you can see which copy is installed
+const VERSION = "v13"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -262,6 +263,35 @@ function describeLayover(lo) {
   if (lo.terminalChange === false) bits.push("same terminal");
   if (lo.bagsThrough) bits.push("bags through");
   return bits.join(" · ");
+}
+
+/**
+ * Short plain-text update for iMessage / WhatsApp.
+ * kind "seated": the current flight (not yet landed). kind "landed": the last flight that landed.
+ * Times are local to the airport they refer to, and the text says which.
+ */
+function updateMessage(tl, kind) {
+  const legs = tl.legs || [];
+  if (!legs.length) return "";
+  const t = (ms, tz) => fmtTime(ms, tz);
+  let i = tl.focus;
+  if (kind === "landed") {
+    legs.forEach((l, k) => { if (l.phase === "landed") i = k; });
+    const l = legs[i], n = legs[i + 1];
+    let s = `Landed in ${l.toCity} (${l.flight}).`;
+    if (n) {
+      const gate = n.gateI && !n.gateI.pending ? `, gate ${n.gateI.text}` : "";
+      const term = n.termI && n.termI.text !== "-" && !n.termI.hinted ? `, terminal ${n.termI.text}` : "";
+      s += ` Next: ${n.flight} to ${n.toCity}, departs ${t(n.dep, n.fromTz)}${term}${gate}.`;
+    } else s += " That's the last flight.";
+    return s;
+  }
+  const l = legs[i], n = legs[i + 1];
+  const seat = l.seat ? `, seat ${l.seat}` : "";
+  const late = l.delayMin >= 5 ? ` (running ${l.delayMin} min late)` : "";
+  let s = `Seated on ${l.flight}, ${l.fromCity} to ${l.toCity}${seat}. Departs ${t(l.dep, l.fromTz)} ${l.fromCity} time${late}; lands ${l.arriveEstimated ? "about " : ""}${t(l.arr, l.toTz)} ${l.toCity} time.`;
+  if (n) s += ` Then ${n.flight} to ${n.toCity} at ${t(n.dep, n.fromTz)}.`;
+  return s;
 }
 
 // ───────────────────── document text parser (OCR text -> trip) ─────────────────────
@@ -576,6 +606,10 @@ function fillGaps(base, extra) {
   const livePath = fm.joinPath(fm.documentsDirectory(), LIVE_FILE);
   const loadLive = () => { try { return fm.fileExists(livePath) ? JSON.parse(fm.readString(livePath)) : {}; } catch (e) { return {}; } };
   const saveLive = (o) => fm.writeString(livePath, JSON.stringify(o));
+  // People to message. Stays on this phone (Documents folder), never in the repo.
+  const peoplePath = fm.joinPath(fm.documentsDirectory(), PEOPLE_FILE);
+  const loadPeople = () => { try { return fm.fileExists(peoplePath) ? JSON.parse(fm.readString(peoplePath)) : []; } catch (e) { return []; } };
+  const savePeople = (p) => fm.writeString(peoplePath, JSON.stringify(p));
 
   /**
    * Pull live gate/terminal/delay for the current and next leg from FlightAware AeroAPI.
@@ -792,6 +826,13 @@ function fillGaps(base, extra) {
     else if (l && l.live) { T(r, "● ", F.reg(8), C.green); T(r, `Live · updated ${fmtLocal(l.liveAt)}`, F.reg(10), C.label2); }
     else T(r, "Manual · no live data", F.reg(10), C.label3);
     r.addSpacer();
+    if (l && l.phase !== "cancelled") {
+      // Tapping this opens the app straight to "Send an update" (a widget can't send by itself).
+      const u = URLScheme.forRunningScript();
+      const send = T(r, "Send update ›", F.semi(10), C.blue);
+      send.url = `${u}${u.includes("?") ? "&" : "?"}share=1`;
+      r.addSpacer(10);
+    }
     T(r, VERSION, F.reg(9), C.label3);
   }
 
@@ -1233,6 +1274,78 @@ Rules:
     table.addRow(r);
     return r;
   }
+  // ───────────────────────────── send an update ─────────────────────────────
+  // iOS never lets a script send a message silently, so this opens the message already written
+  // and addressed; you tap Send. (Hands-free: see README, "Send update from a Shortcut".)
+  async function editPeople() {
+    for (;;) {
+      const people = loadPeople();
+      const a = new Alert();
+      a.title = "People to message";
+      a.message = people.length ? "Tap a name to remove it." : "Nobody yet.";
+      people.forEach((p) => a.addAction(`${p.name} · ${p.ch === "whatsapp" ? "WhatsApp" : "iMessage"}`));
+      a.addAction("Add someone");
+      a.addCancelAction("Done");
+      const i = await a.presentSheet();
+      if (i === -1) return;
+      if (i < people.length) {
+        const c = new Alert(); c.title = `Remove ${people[i].name}?`; c.addDestructiveAction("Remove"); c.addCancelAction("Cancel");
+        if ((await c.present()) === 0) { people.splice(i, 1); savePeople(people); }
+        continue;
+      }
+      const f = new Alert();
+      f.title = "Add someone";
+      f.message = "Phone number with country code, e.g. +14165550123. Saved on this phone only.";
+      f.addTextField("Name");
+      f.addTextField("Phone");
+      f.addAction("iMessage / SMS");
+      f.addAction("WhatsApp");
+      f.addCancelAction("Cancel");
+      const r = await f.present();
+      if (r === -1) continue;
+      const name = f.textFieldValue(0).trim(), phone = f.textFieldValue(1).trim();
+      if (!name || !phone) continue;
+      people.push({ name, phone, ch: r === 1 ? "whatsapp" : "messages" });
+      savePeople(people);
+    }
+  }
+
+  async function sendText(person, text) {
+    if (!person) { await ShareSheet.present([text]); return; }
+    if (person.ch === "whatsapp") {
+      const digits = String(person.phone).replace(/\D/g, "");
+      Safari.open(`whatsapp://send?phone=${digits}&text=${encodeURIComponent(text)}`);
+    } else {
+      const m = new Message();
+      m.recipients = [person.phone];
+      m.body = text;
+      await m.send();
+    }
+  }
+
+  /** kind: "seated" | "landed" | null (ask). */
+  async function shareFlow(kind) {
+    const trip = loadTrip();
+    if (!trip) { await say("No trip yet", "Add a trip first."); return; }
+    if (!kind) {
+      const k = new Alert(); k.title = "Send an update"; k.addAction("I'm seated"); k.addAction("I've landed"); k.addCancelAction("Cancel");
+      const ki = await k.presentSheet();
+      if (ki === -1) return;
+      kind = ki === 0 ? "seated" : "landed";
+    }
+    const text = updateMessage(buildTimeline(trip, Date.now(), loadLive()), kind);
+    const people = loadPeople();
+    const a = new Alert();
+    a.title = "Send to";
+    a.message = text;
+    people.forEach((p) => a.addAction(p.name));
+    a.addAction("Someone else…");
+    a.addCancelAction("Cancel");
+    const i = await a.presentSheet();
+    if (i === -1) return;
+    await sendText(i < people.length ? people[i] : null, text);
+  }
+
   const sectionHeader = (table, text) => addRow(table, [{ title: text.toUpperCase(), tf: F.semi(12), color: C.label2 }], { height: 40 });
   const spacerRow = (table, h = 8) => addRow(table, [{ title: "" }], { height: h });
 
@@ -1292,6 +1405,9 @@ Rules:
       act("Scan boarding pass or itinerary", "Photos to structured trip, using Claude", async () => { await scanFlow(); });
       act("Import from clipboard", "Boarding-pass text (OCR) or trip JSON", async () => { await importFlow(Pasteboard.paste() || ""); });
       act("Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
+      sectionHeader(table, "Send update");
+      act("Send an update", "I'm seated / I've landed, by iMessage or WhatsApp", async () => { await shareFlow(null); });
+      act("People to message", `${loadPeople().length} saved · stored on this phone only`, async () => { await editPeople(); });
       sectionHeader(table, "Live status");
       act("Refresh live status now", "Gate, terminal and delays from FlightAware", async () => {
         const r = await refreshLive(true);
@@ -1331,15 +1447,24 @@ Rules:
   } else {
     // From a Shortcut ("Run Script" with text), the Share sheet (text or images), or opened by hand.
     const sp = args.shortcutParameter;
-    const inbound = sp != null && sp !== "" ? sp : args.plainTexts && args.plainTexts.length ? args.plainTexts.join("\n---\n") : null;
-    let imported = false;
-    if (inbound) imported = await importFlow(inbound);
-    else if (args.images && args.images.length) {
-      try { saveTrip(mergeTrips(loadTrip(), await extractFromImages(args.images))); imported = true; }
-      catch (e) { await say("Could not read the photos", String(e.message || e) + "\nTip: use the Import shortcut, which reads text on-device."); }
+    // Shortcut hook: "FC:MESSAGE" (or FC:MESSAGE:seated / FC:MESSAGE:landed) returns the update text, no UI.
+    const mm = typeof sp === "string" && sp.trim().match(/^FC:MESSAGE(?::(seated|landed))?$/);
+    if (mm) {
+      const trip = loadTrip();
+      Script.setShortcutOutput(trip ? updateMessage(buildTimeline(trip, Date.now(), loadLive()), mm[1] || "seated") : "");
+    } else {
+      const inbound = sp != null && sp !== "" ? sp : args.plainTexts && args.plainTexts.length ? args.plainTexts.join("\n---\n") : null;
+      let imported = false;
+      const qp = args.queryParameters || {};
+      if (qp.share) await shareFlow(qp.share === "seated" || qp.share === "landed" ? qp.share : null);
+      if (inbound) imported = await importFlow(inbound);
+      else if (args.images && args.images.length) {
+        try { saveTrip(mergeTrips(loadTrip(), await extractFromImages(args.images))); imported = true; }
+        catch (e) { await say("Could not read the photos", String(e.message || e) + "\nTip: use the Import shortcut, which reads text on-device."); }
+      }
+      if (imported) Script.setShortcutOutput("Trip updated");
+      await runApp();
     }
-    if (imported) Script.setShortcutOutput("Trip updated");
-    await runApp();
   }
   Script.complete();
 }

@@ -42,4 +42,14 @@ assert.strictEqual(canc.legs[1].phase, "cancelled");
 const wrong = L.buildTimeline(trip, NOW, { [L.legKey(leg)]: { ...live[L.legKey(leg)], dep: Date.parse("2026-12-20T00:00:00Z") } });
 assert.strictEqual(wrong.legs[1].live, false, "live data for another day is ignored");
 assert.strictEqual(L.pickFlight({ flights: [] }, leg), null);
+
+// Update text for iMessage / WhatsApp.
+const seated = L.updateMessage(L.buildTimeline(trip, Date.parse("2026-12-08T03:00:00Z"), live), "seated"); // 22:00 Toronto, AC858 is next
+assert.ok(/^Seated on AC858, Toronto to London/.test(seated), seated);
+assert.ok(seated.includes("running 40 min late") && seated.includes("Then AI128 to Mumbai"), seated);
+const afterLhr = L.buildTimeline(trip, Date.parse("2026-12-08T13:00:00Z"), {});
+const landed = L.updateMessage(afterLhr, "landed");
+assert.ok(/^Landed in London \(AC858\)\. Next: AI128 to Mumbai, departs /.test(landed), landed);
+assert.strictEqual(L.updateMessage({ legs: [], focus: 0 }, "seated"), "");
+console.log("update messages:", seated, "|", landed);
 console.log("all live-status tests passed");

@@ -50,6 +50,18 @@ What the parser knows: Air Canada style boarding passes (boarding time, gate, se
 - Arrival times marked `~` are estimates (boarding passes do not print them).
 - The widget asks iOS to refresh at boarding, gate close, departure and arrival, otherwise about every 15 min. iOS decides the real cadence.
 
+## Send update (iMessage / WhatsApp)
+Once you're seated (or have landed), the app writes the message and opens it addressed, ready for you to tap Send. iOS does not let any script send a message silently.
+
+1. In the app, **People to message** > **Add someone**: name, phone with country code (e.g. `+14165550123`), and iMessage/SMS or WhatsApp. Saved on the phone only.
+2. **Send an update** > *I'm seated* or *I've landed* > pick the person. Or tap **Send update >** at the bottom of the large widget, which opens the same flow.
+3. "Someone else..." opens the normal share sheet, so you can pick any chat.
+
+Example: `Seated on AC858, Toronto to London, seat 40K. Departs 23:00 Toronto time; lands 10:50 London time. Then AI128 to Mumbai at 13:30.`
+
+### Send update from a Shortcut
+For a message that goes out on its own (for example when you turn on Airplane Mode), build a Shortcut automation: Run Script (Flight Companion) with text `FC:MESSAGE:seated` (or `FC:MESSAGE:landed`), then Send Message with the script's result, with *Ask Before Sending* turned off. Check that action's options on your iOS version; I have not tested this part on a device.
+
 ## Live gate updates (FlightAware AeroAPI)
 1. Create an AeroAPI key at flightaware.com/aeroapi (check their current free/personal tier and pricing).
 2. In the app tap **Set live-status key**, then **Refresh live status now** to test.
