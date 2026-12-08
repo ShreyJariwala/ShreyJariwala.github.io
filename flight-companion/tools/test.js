@@ -63,4 +63,24 @@ assert.strictEqual(filled.legs.length, 1, "model cannot add legs");
 assert.strictEqual(filled.legs[0].gate, "E"); assert.strictEqual(filled.legs[0].seat, "40K", "parser value wins");
 assert.strictEqual(L.fillGaps(base, model).legs.length, 2, "default still adds legs (Claude path)");
 console.log("fillGaps model guard ok");
+
+// Ground-level updates beat schedule and live data.
+const T0 = Date.parse("2026-12-08T04:03:00Z"); // 23:03 Toronto, 3 min past scheduled AC858 departure
+const withStatus = (status) => ({ ...trip, legs: trip.legs.map((x) => (x.flight === "AC858" ? { ...x, status } : x)) });
+let g = L.buildTimeline(trip, T0, {}).legs[1];
+assert.strictEqual(g.phase, "inflight"); assert.strictEqual(g.unconfirmed, true, "past schedule, nothing confirms it");
+g = L.buildTimeline(withStatus({ state: "delayed", at: T0, dep: Date.parse("2026-12-08T04:45:00Z") }), T0, {}).legs[1];
+assert.strictEqual(g.phase, "boarding", "delay: boarding slides to 22:55, so it is boarding now, not in flight");
+assert.strictEqual(g.delayMin, 45); assert.strictEqual(g.unconfirmed, false);
+const late = L.buildTimeline(withStatus({ state: "delayed", at: T0, dep: Date.parse("2026-12-08T04:45:00Z") }), Date.parse("2026-12-08T05:30:00Z"), {}).legs[1];
+assert.strictEqual(late.phase, "closed", "ground status never drifts to inflight by the clock");
+g = L.buildTimeline(withStatus({ state: "doors", at: T0 }), T0, {}).legs[1];
+assert.strictEqual(g.phase, "closed");
+const air = L.buildTimeline(withStatus({ state: "airborne", at: Date.parse("2026-12-08T04:50:00Z") }), Date.parse("2026-12-08T05:30:00Z"), {}).legs[1];
+assert.strictEqual(air.phase, "inflight"); assert.strictEqual(air.unconfirmed, false); assert.strictEqual(air.delayMin, 50);
+assert.strictEqual(air.arr, L.buildTimeline(trip, T0, {}).legs[1].arr + 50 * 60000, "arrival shifts with the real departure");
+g = L.buildTimeline(withStatus({ state: "landed", at: Date.parse("2026-12-08T11:00:00Z") }), Date.parse("2026-12-08T11:05:00Z"), {}).legs[1];
+assert.strictEqual(g.phase, "landed");
+assert.strictEqual(L.buildTimeline(withStatus({ state: "cancelled", at: T0 }), T0, {}).legs[1].phase, "cancelled");
+console.log("ground-level status ok");
 console.log("all live-status tests passed");

@@ -22,7 +22,7 @@ const PEOPLE_FILE = "flight-companion-people.json"; // [{ name, phone }] for "Se
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v14"; // bump on every change so you can see which copy is installed
+const VERSION = "v15"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -200,12 +200,23 @@ function prepareLeg(raw, lv) {
     brd += Math.max(0, delayMin) * 60000; // boarding slides with a delay, never earlier
     if (live.arr) { arr = live.arr; arriveEstimated = false; }
   }
+  // Ground-level update you entered (raw.status) beats live and schedule.
+  // delayed: new expected departure. airborne: actual departure. landed: actual arrival.
+  const st = raw.status && raw.status.state ? raw.status : null;
+  if (st && (st.state === "delayed" || st.state === "airborne") && (st.state === "airborne" ? st.at : st.dep)) {
+    const newDep = st.state === "airborne" ? st.at : st.dep;
+    const shift = newDep - dep;
+    dep = newDep;
+    brd = Math.max(brd, brd + shift);
+    if (!(live && live.arr)) arr += shift;
+  }
+  if (st && st.state === "landed" && st.at) arr = st.at;
   // Manual edits (pinned) beat live. Otherwise live beats what was printed on the pass.
   const gate = !raw.pinGate && live && live.gate ? live.gate : raw.gate;
   const terminal = !raw.pinTerminal && live && live.terminal ? live.terminal : raw.terminal;
   const eff = { ...raw, gate, terminal };
   return {
-    ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, delayMin,
+    ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, delayMin: st ? Math.round((dep - schedDep) / 60000) : delayMin, manual: st,
     fromCity: a.city || raw.fromCity || raw.from, toCity: b.city || raw.toCity || raw.to,
     gateI: gateInfo(eff), termI: terminalInfo(eff), airlineCode: airlineOf(raw.flight),
     boardingKnown: !!raw.boarding,
@@ -215,9 +226,27 @@ function prepareLeg(raw, lv) {
   };
 }
 
+/** Your ground update decides the phase. Ground states never drift on to "inflight" by the clock. */
+function phaseWithStatus(l, now) {
+  const base = phaseOf(l, now);
+  const st = l.manual;
+  if (!st || base === "cancelled") return base;
+  if (st.state === "cancelled") return "cancelled";
+  if (st.state === "landed") return "landed";
+  if (st.state === "airborne") return now >= l.arr ? "landed" : "inflight";
+  const ground = base === "inflight" || base === "landed" ? "closed" : base;
+  if (st.state === "doors") return "closed";
+  if (st.state === "boarding" && ground === "upcoming") return "boarding";
+  return ground;
+}
+
 function buildTimeline(trip, now = Date.now(), live = {}) {
   const legs = (trip.legs || []).map((r) => prepareLeg(r, (live || {})[legKey(r)])).sort((x, y) => x.dep - y.dep);
-  legs.forEach((l) => (l.phase = phaseOf(l, now)));
+  legs.forEach((l) => {
+    l.phase = phaseWithStatus(l, now);
+    // Past its scheduled time with nothing from live data or you: don't claim it left.
+    l.unconfirmed = l.phase === "inflight" && !l.live && !l.manual && now - l.dep < 90 * 60000;
+  });
   legs.forEach((l, i) => {
     const n = legs[i + 1];
     if (!n) return;
@@ -704,9 +733,9 @@ function fillGaps(base, extra, opts = {}) {
   /** The single exception worth a colour, or null when all is normal. */
   function statusNote(l) {
     if (l.phase === "cancelled") return ["Cancelled", C.red];
-    if (l.phase === "closed") return ["Gate closing", C.red];
+    if (l.phase === "closed") return l.manual && l.manual.state === "doors" ? ["Doors closed", C.orange] : l.dep <= Date.now() ? ["On the ground", C.orange] : ["Gate closing", C.red];
     if (l.phase === "boarding") return ["Boarding", C.green];
-    if (l.phase === "inflight") return ["In flight", C.blue];
+    if (l.phase === "inflight") return l.unconfirmed ? ["Not confirmed", C.orange] : ["In flight", C.blue];
     if (l.delayMin >= 5 && l.phase === "upcoming") return [`Delayed ${l.delayMin} min`, C.orange];
     return null;
   }
@@ -726,6 +755,7 @@ function fillGaps(base, extra, opts = {}) {
     const base = { leg: l, eyebrow };
     if (l.phase === "cancelled") return { ...base, label: "Cancelled", ms: null, summary: "Cancelled. See the airline now" };
     if (l.phase === "inflight") return { ...base, label: "Lands in", ms: l.arr, summary: `Lands ${fmtTime(l.arr, l.toTz)} in ${l.toCity}` };
+    if (l.phase === "closed" && l.dep <= now) return { ...base, label: "Waiting to depart", ms: null, summary: `On the ground · was due ${fmtTime(l.dep, l.fromTz)}` };
     if (l.phase === "closed") return { ...base, label: "Departs in", ms: l.dep, summary: "Gate closing" };
     if (l.phase === "boarding") return { ...base, label: "Gate closes in", ms: l.dep - GATE_CLOSE_MIN * 60000, summary: `Boarding now · Gate ${l.gateI.text}` };
     if (l.phase === "landed") return { ...base, label: "Trip complete", ms: null, summary: "Trip complete" };
@@ -828,11 +858,11 @@ function fillGaps(base, extra, opts = {}) {
     else T(r, "Manual · no live data", F.reg(10), C.label3);
     r.addSpacer();
     if (l && l.phase !== "cancelled") {
-      // Tapping this opens the app straight to "Send an update" (a widget can't send by itself).
+      // Tapping these opens the app straight to "Update status" / "Send an update" (a widget can't act by itself).
       const u = URLScheme.forRunningScript();
-      const send = T(r, "Send update ›", F.semi(10), C.blue);
-      send.url = `${u}${u.includes("?") ? "&" : "?"}share=1`;
-      r.addSpacer(10);
+      const link = (text, param) => { const x = T(r, text, F.semi(10), C.blue); x.url = `${u}${u.includes("?") ? "&" : "?"}${param}=1`; r.addSpacer(10); };
+      link("Status ›", "status");
+      link("Send ›", "share");
     }
     T(r, VERSION, F.reg(9), C.label3);
   }
@@ -1287,6 +1317,50 @@ Rules:
     table.addRow(r);
     return r;
   }
+  // ───────────────────────────── ground-level update ─────────────────────────────
+  // What you can see from the gate beats the schedule and live data. Stored on the leg as `status`.
+  async function groundFlow() {
+    const trip = loadTrip();
+    if (!trip) { await say("No trip yet", "Add a trip first."); return; }
+    const tl = buildTimeline(trip, Date.now(), loadLive());
+    const l = tl.legs[tl.focus];
+    const raw = trip.legs.find((x) => legKey(x) === legKey(l));
+    if (!raw) return;
+    const cur = raw.status && raw.status.state ? raw.status.state : null;
+    const labels = { boarding: "Boarding", doors: "Doors closed", airborne: "Airborne", landed: "Landed", cancelled: "Cancelled", delayed: "Delayed" };
+    const a = new Alert();
+    a.title = `${l.flight} ${l.from} → ${l.to}`;
+    a.message = `Now showing: ${statusText(l)[0]}${cur ? ` (your update: ${labels[cur] || cur})` : ""}.\nWhat is happening at the airport?`;
+    const opts = [["boarding", "Boarding now"], ["delayed", "Delayed: new departure time…"], ["doors", "Doors closed"], ["airborne", "Airborne / pushed back"], ["landed", "Landed"], ["cancelled", "Cancelled"]];
+    opts.forEach(([, t]) => a.addAction(t));
+    if (cur) a.addDestructiveAction("Clear my update");
+    a.addCancelAction("Cancel");
+    const i = await a.presentSheet();
+    if (i === -1) return;
+    if (i === opts.length) { delete raw.status; saveTrip(trip); return; }
+    const state = opts[i][0];
+    const status = { state, at: Date.now() };
+    if (state === "delayed") {
+      const d = new Alert();
+      d.title = "New departure time";
+      d.message = `Scheduled ${fmtTime(l.schedDep, l.fromTz)} ${l.fromCity} time. Enter the new time (like 23:55) or minutes late (like +45).`;
+      d.addTextField("23:55 or +45");
+      d.addAction("Save");
+      d.addCancelAction("Cancel");
+      if ((await d.present()) === -1) return;
+      const v = d.textFieldValue(0).trim();
+      const m = v.match(/^\+\s*(\d{1,3})$/), hm = v.match(/^(\d{1,2})[:.]?(\d{2})$/);
+      if (m) status.dep = l.schedDep + +m[1] * 60000;
+      else if (hm) {
+        let dep = localToUtc(`${raw.date}T${String(hm[1]).padStart(2, "0")}:${hm[2]}`, l.fromTz);
+        if (dep < l.schedDep - 6 * 3600e3) dep += 864e5; // past midnight
+        status.dep = dep;
+      } else { await say("Not understood", "Use a time like 23:55, or minutes late like +45."); return; }
+    }
+    raw.status = status;
+    saveTrip(trip);
+  }
+
   // ───────────────────────────── send an update ─────────────────────────────
   // iOS never lets a script send a message silently, so this opens the message already written
   // and addressed; you tap Send. (Hands-free: see README, "Send update from a Shortcut".)
@@ -1418,6 +1492,8 @@ Rules:
       act("Scan boarding pass or itinerary", "Photos to structured trip, using Claude", async () => { await scanFlow(); });
       act("Import from clipboard", "Boarding-pass text (OCR) or trip JSON", async () => { await importFlow(Pasteboard.paste() || ""); });
       act("Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
+      sectionHeader(table, "Right now");
+      act("Update status", "Boarding, delayed, doors closed, airborne, landed. Beats schedule and live data", async () => { await groundFlow(); });
       sectionHeader(table, "Send update");
       act("Send an update", "I'm seated / I've landed, by iMessage or WhatsApp", async () => { await shareFlow(null); });
       act("People to message", `${loadPeople().length} saved · stored on this phone only`, async () => { await editPeople(); });
@@ -1469,6 +1545,7 @@ Rules:
       const inbound = sp != null && sp !== "" ? sp : args.plainTexts && args.plainTexts.length ? args.plainTexts.join("\n---\n") : null;
       let imported = false;
       const qp = args.queryParameters || {};
+      if (qp.status) await groundFlow();
       if (qp.share) await shareFlow(qp.share === "seated" || qp.share === "landed" ? qp.share : null);
       if (inbound) imported = await importFlow(inbound);
       else if (args.images && args.images.length) {
