@@ -68,6 +68,15 @@ assert.deepStrictEqual(L.tripNeeds(filled), []);
 assert.strictEqual(leg({ trip: filled }, "AC870").gate, "F63", "fillGaps never overrides parsed values");
 console.log("ok  unknown airport -> needs toTz -> fillGaps");
 
+// 6b. REAL Apple OCR output of one pass (garbled labels, "17: 55", split seat label, "Aeropian").
+r = P(fx("real-ocr-ac8776.txt"));
+a = leg(r, "AC8776");
+assert.deepStrictEqual([a.from, a.to, a.boarding, a.depart, a.gate, a.seat, a.zone], ["DTW", "YYZ", "17:55", "18:20", "D24", "17F", "4"]);
+assert.strictEqual(r.trip.frequentFlyer, "Aeroplan");
+assert.strictEqual(r.trip.ticket, "0141234567890");
+assert.deepStrictEqual(r.issues, []);
+console.log("ok  real OCR output (garbled labels, spaced time, split seat label)");
+
 // 7. Garbage in -> no legs, nothing invented.
 r = P("hello world\nnothing here");
 assert.strictEqual(r.trip.legs.length, 0);

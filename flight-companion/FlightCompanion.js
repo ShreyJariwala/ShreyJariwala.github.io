@@ -309,7 +309,7 @@ function parseBoardingPass(raw, today) {
   const m = t.match(RE_FD);
   if (!m) return null;
   const leg = { flight: m[1] + m[2], date: inferDate(m[3], m[4], today) };
-  const route = t.slice(m.index + m[0].length).match(/^\s*([A-Z]{3})\s+([A-Z][A-Z .'-]*?)\s+([A-Z]{3})\s+([A-Z][A-Z .'-]*)/);
+  const route = t.slice(m.index + m[0].length).match(/^\s*([A-Z]{3})\s+([A-Z][A-Z .'-]*?)\s+(?:DESTINATION\s+)?([A-Z]{3})\s+([A-Z][A-Z .'-]*)/);
   if (route) {
     leg.from = route[1]; leg.to = route[3];
     if (!AIRPORTS[route[1]]) leg.fromCity = titleCase(route[2].trim());
@@ -318,23 +318,33 @@ function parseBoardingPass(raw, today) {
     const codes = [...new Set((t.match(/\b[A-Z]{3}\b/g) || []).filter((c) => AIRPORTS[c]))];
     if (codes.length >= 2) { leg.from = codes[0]; leg.to = codes[1]; }
   }
-  const tm = (label) => { const x = t.match(new RegExp(`${label}[^0-9]{0,90}?(\\d{1,2})[:.](\\d{2})`)); return x ? hhmm(x[1], x[2]) : null; };
+  const TIME = "(\\d{1,2})\\s?[:.]\\s?(\\d{2})";
+  const tm = (label) => { const x = t.match(new RegExp(`${label}[^0-9]{0,90}?${TIME}`)); return x ? hhmm(x[1], x[2]) : null; };
   leg.boarding = tm("BOARDING\\s*TIME");
   leg.depart = tm("DEPARTURE\\s*TIME");
   // Value-row layout: labels first, then "17:55 D24 17F".
-  const row = t.match(/\b(\d{1,2})[:.](\d{2})\s+([A-Z]{1,2}\d{1,3}|\d{1,3}[A-Z]?|[A-Z])\s+(\d{1,3}[A-K])\b/);
+  const row = t.match(new RegExp(`\\b${TIME}\\s+([A-Z]{1,2}\\d{1,3}|\\d{1,3}[A-Z]?|[A-Z])\\s+(\\d{1,3}[A-K])\\b`));
   const gate = [...t.matchAll(/GATE\s*(?:\/?\s*PORTE)?\s*:?\s*([A-Z]{0,2}\d{1,3}[A-Z]?|[A-Z])\b/g)].map((x) => x[1])[0];
   leg.gate = gate || (row ? row[3] : null);
   if (!leg.boarding && row) leg.boarding = hhmm(row[1], row[2]);
   if (!leg.depart || !leg.boarding) {
-    const all = [...new Set([...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map((x) => hhmm(x[1], x[2])))].sort();
+    const all = [...new Set([...t.matchAll(new RegExp(`\\b${TIME}\\b`, "g"))].map((x) => hhmm(x[1], x[2])))].sort();
     if (!leg.depart && all.length) leg.depart = all[all.length - 1];
     if (!leg.boarding) leg.boarding = all.filter((x) => x < (leg.depart || "99:99")).pop() || null;
+  }
+  // Garbled labels: the gate is the letter+digits token right after the boarding time ("17: 55 Corte D24").
+  if (!leg.gate && leg.boarding) {
+    const at = t.search(new RegExp(`${TIME}`));
+    const after = at >= 0 ? t.slice(at).match(new RegExp(`${TIME}[^0-9A-Z]*(?:[A-Z]{3,}\\s+)?([A-Z]{1,2}\\d{1,3}[A-Z]?)\\b`)) : null;
+    if (after) leg.gate = after[3];
   }
   const term = t.match(/TERMINAL\s*:?\s*([A-Z0-9]{1,2})\b/);
   leg.terminal = term ? term[1] : null;
   const seat = t.match(/SEAT\s*(?:\/?\s*PLACE)?\s*:?\s*(\d{1,3}[A-K])\b/) || (row ? [null, row[4]] : null);
-  leg.seat = seat ? seat[1] : null;
+  // Split or garbled "Seat" label: take the seat-shaped token that shows up most (it is printed twice).
+  const seatTokens = (t.match(/\b\d{1,2}[A-K]\b/g) || []);
+  const topSeat = [...new Set(seatTokens)].sort((a, b) => seatTokens.filter((x) => x === b).length - seatTokens.filter((x) => x === a).length)[0];
+  leg.seat = seat ? seat[1] : topSeat || null;
   const zone = t.match(/ZONE\s*:?\s*(\d)\b/);
   leg.zone = zone ? zone[1] : null;
   const fare = t.match(/^\s*((?:ECO|ECONOMY|PREMIUM|BUSINESS|SIGNATURE|COMFORT|FIRST)[A-Z ]*)$/m);
@@ -346,8 +356,8 @@ function parseBoardingPass(raw, today) {
   (rem ? rem[1].split(/\s+/) : []).filter((c) => SSR[c]).forEach((c) => notes.push(`${SSR[c]} (${c})`));
   leg.notes = notes;
   const ticket = t.match(/ETKT\s*(\d{13})/) || t.match(/\b(\d{13})\b/);
-  const ff = t.match(/AEROPLAN|MILES\s*&\s*MORE|FLYING RETURNS|EXECUTIVE CLUB/);
-  return { leg, passenger: findName(t), ticket: ticket ? ticket[1] : null, frequentFlyer: ff ? titleCase(ff[0]) : null };
+  const ff = t.match(/AERO[A-Z]{2,4}N|MILES\s*&\s*MORE|FLYING RETURNS|EXECUTIVE CLUB/);
+  return { leg, passenger: findName(t), ticket: ticket ? ticket[1] : null, frequentFlyer: ff ? (/^AERO/.test(ff[0]) ? "Aeroplan" : titleCase(ff[0])) : null };
 }
 
 function parseBagTag(raw, today) {
@@ -426,7 +436,7 @@ function parseDocumentText(text, opts = {}) {
   trip.legs.forEach((l, i) => { if (!l.from && i > 0 && trip.legs[i - 1].to) l.from = trip.legs[i - 1].to; });
   Object.keys(trip).forEach((k) => (trip[k] == null || trip[k] === "") && delete trip[k]);
   finalizeTrip(trip);
-  trip.legs.forEach((l) => { if (!l.gate && l.boarding) issues.push(`${l.flight}: no gate found`); });
+  trip.legs.forEach((l) => { if (l.boarding !== undefined && !l.gate) issues.push(`${l.flight}: no gate found`); if (l.boarding !== undefined && !l.seat) issues.push(`${l.flight}: no seat found`); if (l.boarding === null) issues.push(`${l.flight}: no boarding time found`); });
   return { trip, docs, issues, needs: tripNeeds(trip) };
 }
 
