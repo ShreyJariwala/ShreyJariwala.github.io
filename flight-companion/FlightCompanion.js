@@ -660,7 +660,8 @@ function fillGaps(base, extra) {
   }
   const fmtLocal = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const gateText = (l) => (l.gateI.text === "TBD" ? "–" : l.gateI.text);
-  const gateColor = (l) => (l.gateI.pending ? C.orange : C.label);
+  const gateColor = (l) => (l.gateI.text === "TBD" ? C.label3 : l.gateI.pending ? C.orange : C.label);
+  const gateLabel = (l) => (l.gateI.text === "TBD" ? "Gate TBA" : `Gate ${l.gateI.text}`);
   const gateNote = (l) => (l.gateI.text === "TBD" ? "Not assigned yet" : l.gateI.pending ? "Pier only, gate TBA" : null);
   const detailLine = (l) => [l.termI.text !== "-" ? `Terminal ${l.termI.hinted ? "~" : ""}${l.termI.text}` : null, l.seat ? `Seat ${l.seat}` : null].filter(Boolean).join(" · ");
 
@@ -925,7 +926,7 @@ function fillGaps(base, extra) {
       row.addSpacer();
       const right = row.addStack();
       right.layoutVertically();
-      T(right, done ? "Landed" : `Gate ${gateText(l)}`, F.semi(14), done ? C.label3 : gateColor(l), { right: true });
+      T(right, done ? "Landed" : gateLabel(l), F.semi(14), done ? C.label3 : gateColor(l), { right: true });
       if (!done) T(right, detailLine(l).replace("Terminal ", "T").replace("Seat ", ""), F.reg(11), C.label2, { right: true });
       if (!last && l.layover) {
         const [txt, col] = layoverShort(l.layover);
@@ -937,6 +938,24 @@ function fillGaps(base, extra) {
         T(lo, txt, F.med(11), done ? C.label3 : col);
       }
     });
+  }
+
+  /** Boards / gate closes / departs for the focus leg, as three aligned columns. */
+  function keyTimes(parent, l, t) {
+    const items = [
+      ["BOARDS", l.boardingKnown || l.delayMin ? fmtTime(l.brd, l.fromTz) : "–"],
+      ["GATE CLOSES", fmtTime(l.dep - GATE_CLOSE_MIN * 60000, l.fromTz)],
+      ["DEPARTS", fmtTime(l.dep, l.fromTz)],
+    ];
+    const row = parent.addStack();
+    items.forEach(([label, value], i) => {
+      if (i) row.addSpacer();
+      const c = row.addStack();
+      c.layoutVertically();
+      T(c, label, F.semi(10), C.label2);
+      T(c, value, F.rounded(22), l.delayMin >= 5 ? C.orange : C.label);
+    });
+    return row;
   }
 
   function largeWidget(tl, now, t) {
@@ -955,6 +974,7 @@ function fillGaps(base, extra) {
     w.addSpacer(10);
     timeline(w, tl, 38, 18);
     w.addSpacer();
+    if (h.leg.phase !== "landed" && h.leg.phase !== "cancelled" && h.leg.phase !== "inflight") { keyTimes(w, h.leg, t); w.addSpacer(8); }
     footer(w, tl);
     return w;
   }
