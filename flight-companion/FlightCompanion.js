@@ -23,19 +23,19 @@ const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
 
 const AIRPORTS = {
-  DTW: { city: "Detroit", tz: "America/Detroit" },
-  YYZ: { city: "Toronto", tz: "America/Toronto" },
-  LHR: { city: "London", tz: "Europe/London" },
-  BOM: { city: "Mumbai", tz: "Asia/Kolkata" },
-  DEL: { city: "Delhi", tz: "Asia/Kolkata" },
-  AMD: { city: "Ahmedabad", tz: "Asia/Kolkata" },
-  JFK: { city: "New York", tz: "America/New_York" },
-  EWR: { city: "Newark", tz: "America/New_York" },
-  ORD: { city: "Chicago", tz: "America/Chicago" },
-  SFO: { city: "San Francisco", tz: "America/Los_Angeles" },
-  YVR: { city: "Vancouver", tz: "America/Vancouver" },
-  FRA: { city: "Frankfurt", tz: "Europe/Berlin" },
-  DXB: { city: "Dubai", tz: "Asia/Dubai" },
+  DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
+  YYZ: { city: "Toronto", tz: "America/Toronto", ll: [43.68, -79.63] },
+  LHR: { city: "London", tz: "Europe/London", ll: [51.47, -0.45] },
+  BOM: { city: "Mumbai", tz: "Asia/Kolkata", ll: [19.09, 72.87] },
+  DEL: { city: "Delhi", tz: "Asia/Kolkata", ll: [28.56, 77.1] },
+  AMD: { city: "Ahmedabad", tz: "Asia/Kolkata", ll: [23.07, 72.63] },
+  JFK: { city: "New York", tz: "America/New_York", ll: [40.64, -73.78] },
+  EWR: { city: "Newark", tz: "America/New_York", ll: [40.69, -74.17] },
+  ORD: { city: "Chicago", tz: "America/Chicago", ll: [41.98, -87.9] },
+  SFO: { city: "San Francisco", tz: "America/Los_Angeles", ll: [37.62, -122.38] },
+  YVR: { city: "Vancouver", tz: "America/Vancouver", ll: [49.19, -123.18] },
+  FRA: { city: "Frankfurt", tz: "Europe/Berlin", ll: [50.03, 8.57] },
+  DXB: { city: "Dubai", tz: "Asia/Dubai", ll: [25.25, 55.36] },
 };
 // Fixed offsets (minutes), used only if Intl time zone support is missing.
 const STD_OFFSET = {
@@ -170,7 +170,7 @@ function prepareLeg(raw, lv) {
   const eff = { ...raw, gate, terminal };
   return {
     ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, delayMin,
-    fromCity: a.city || raw.from, toCity: b.city || raw.to,
+    fromCity: a.city || raw.fromCity || raw.from, toCity: b.city || raw.toCity || raw.to,
     gateI: gateInfo(eff), termI: terminalInfo(eff), airlineCode: airlineOf(raw.flight),
     boardingKnown: !!raw.boarding,
     live: !!live, liveAt: live ? live.fetchedAt : null, cancelled: !!(live && live.cancelled),
@@ -227,6 +227,220 @@ function describeLayover(lo) {
   if (lo.terminalChange === false) bits.push("same terminal");
   if (lo.bagsThrough) bits.push("bags through");
   return bits.join(" · ");
+}
+
+// ───────────────────── document text parser (OCR text -> trip) ─────────────────────
+// Input is plain text from on-device OCR (Shortcuts "Extract Text from Image").
+// Label-anchored regexes, so column/line order from the OCR engine matters little.
+const MON = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC";
+const MONTHS = MON.split("|");
+const CARRIERS = { AC: "Air Canada", AI: "Air India", BA: "British Airways", LH: "Lufthansa", UA: "United", DL: "Delta", AA: "American Airlines", EK: "Emirates", QR: "Qatar Airways", WS: "WestJet", VS: "Virgin Atlantic" };
+const SSR = {
+  HNML: "Hindu non-vegetarian meal", VGML: "Vegan meal", AVML: "Asian vegetarian meal", VJML: "Vegetarian Jain meal", KSML: "Kosher meal",
+  MOML: "Muslim meal", DBML: "Diabetic meal", GFML: "Gluten-free meal", CHML: "Child meal", BBML: "Baby meal", NLML: "Low-lactose meal",
+};
+const RE_FD = new RegExp(`\\b([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+(\\d{1,2})(${MON})\\b`);
+const RE_BAGLEG = new RegExp(`\\b([A-Z]{3})\\s+([A-Z][A-Z0-9]|[0-9][A-Z])\\s?(\\d{1,4})\\s+(\\d{1,2})(${MON})\\s+(\\d{1,2})[:.](\\d{2})\\b`, "g");
+const NAME_NO = /\b(AIR|CANADA|ECO|ECONOMY|PREMIUM|BUSINESS|STANDARD|BASIC|FLEX|BOARDING|PASS|CARTE|FLIGHT|VOL|DATE|GATE|PORTE|SEAT|PLACE|CABIN|CABINE|ZONE|FREQUENT|FLYER|DEPARTURE|TIME|FROM|DESTINATION|REMARKS|OBSERVATIONS|OPER|EXPRESS|STAR|ALLIANCE|MEMBER|HEURE|ETKT|AEROPLAN|MEMBRE)\b/;
+
+const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const hhmm = (h, m) => `${String(h).padStart(2, "0")}:${m}`;
+
+/** DDMMM -> YYYY-MM-DD, choosing the year closest to `today`. */
+function inferDate(dd, mon, today) {
+  const t = today ? Date.parse(today) : Date.now();
+  const y0 = new Date(t).getUTCFullYear();
+  let best = null;
+  [y0 - 1, y0, y0 + 1].forEach((y) => {
+    const d = Date.UTC(y, MONTHS.indexOf(mon), +dd);
+    if (best === null || Math.abs(d - t) < Math.abs(best - t)) best = d;
+  });
+  return new Date(best).toISOString().slice(0, 10);
+}
+
+function utcToLocalIso(ms, tz) {
+  const p = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .formatToParts(new Date(ms)).forEach((x) => (p[x.type] = x.value));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Rough gate-to-gate minutes from great-circle distance. Good to ~15 min, always flagged as an estimate. */
+function blockMinutes(from, to) {
+  const a = AIRPORTS[from], b = AIRPORTS[to];
+  if (!a || !b || !a.ll || !b.ll) return null;
+  const rad = Math.PI / 180;
+  const dLat = (b.ll[0] - a.ll[0]) * rad, dLon = (b.ll[1] - a.ll[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.ll[0] * rad) * Math.cos(b.ll[0] * rad) * Math.sin(dLon / 2) ** 2;
+  const km = 2 * 6371 * Math.asin(Math.sqrt(h));
+  return Math.round(25 + (km / (km < 1000 ? 550 : 850)) * 60);
+}
+
+function estimateArrival(leg) {
+  if (leg.arrive || !leg.from || !leg.to || !leg.date || !leg.depart) return;
+  const m = blockMinutes(leg.from, leg.to);
+  const ftz = leg.fromTz || (AIRPORTS[leg.from] || {}).tz, ttz = leg.toTz || (AIRPORTS[leg.to] || {}).tz;
+  if (m == null || !ftz || !ttz) return;
+  leg.arrive = utcToLocalIso(localToUtc(`${leg.date}T${leg.depart}`, ftz) + m * 60000, ttz);
+  leg.arriveEstimated = true;
+}
+
+/** What a leg still needs before it can be shown correctly. */
+function legNeeds(l) {
+  const n = ["from", "to", "date", "depart"].filter((f) => !l[f]);
+  if (l.from && !AIRPORTS[l.from] && !l.fromTz) n.push("fromTz");
+  if (l.to && !AIRPORTS[l.to] && !l.toTz) n.push("toTz");
+  return n;
+}
+const tripNeeds = (trip) => (trip.legs || []).flatMap((l) => legNeeds(l).map((field) => ({ flight: l.flight, field })));
+function finalizeTrip(trip) { (trip.legs || []).forEach(estimateArrival); return trip; }
+
+function findName(t) {
+  for (const line of t.split(/\n/)) {
+    const s = line.trim();
+    if (/^[A-Z][A-Z'-]+(?: [A-Z][A-Z'-]+){1,3}$/.test(s) && !NAME_NO.test(s) && !s.split(" ").some((w) => AIRPORTS[w])) return s;
+  }
+  return null;
+}
+const longer = (a, b) => (!a ? b : !b ? a : b.startsWith(a) && b.length > a.length ? b : a);
+
+function parseBoardingPass(raw, today) {
+  const t = raw.toUpperCase().replace(/\|/g, " ");
+  const m = t.match(RE_FD);
+  if (!m) return null;
+  const leg = { flight: m[1] + m[2], date: inferDate(m[3], m[4], today) };
+  const route = t.slice(m.index + m[0].length).match(/^\s*([A-Z]{3})\s+([A-Z][A-Z .'-]*?)\s+([A-Z]{3})\s+([A-Z][A-Z .'-]*)/);
+  if (route) {
+    leg.from = route[1]; leg.to = route[3];
+    if (!AIRPORTS[route[1]]) leg.fromCity = titleCase(route[2].trim());
+    if (!AIRPORTS[route[3]]) leg.toCity = titleCase(route[4].split(/\s{2,}|\n/)[0].trim());
+  } else {
+    const codes = [...new Set((t.match(/\b[A-Z]{3}\b/g) || []).filter((c) => AIRPORTS[c]))];
+    if (codes.length >= 2) { leg.from = codes[0]; leg.to = codes[1]; }
+  }
+  const tm = (label) => { const x = t.match(new RegExp(`${label}[^0-9]{0,90}?(\\d{1,2})[:.](\\d{2})`)); return x ? hhmm(x[1], x[2]) : null; };
+  leg.boarding = tm("BOARDING\\s*TIME");
+  leg.depart = tm("DEPARTURE\\s*TIME");
+  // Value-row layout: labels first, then "17:55 D24 17F".
+  const row = t.match(/\b(\d{1,2})[:.](\d{2})\s+([A-Z]{1,2}\d{1,3}|\d{1,3}[A-Z]?|[A-Z])\s+(\d{1,3}[A-K])\b/);
+  const gate = [...t.matchAll(/GATE\s*(?:\/?\s*PORTE)?\s*:?\s*([A-Z]{0,2}\d{1,3}[A-Z]?|[A-Z])\b/g)].map((x) => x[1])[0];
+  leg.gate = gate || (row ? row[3] : null);
+  if (!leg.boarding && row) leg.boarding = hhmm(row[1], row[2]);
+  if (!leg.depart || !leg.boarding) {
+    const all = [...new Set([...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)].map((x) => hhmm(x[1], x[2])))].sort();
+    if (!leg.depart && all.length) leg.depart = all[all.length - 1];
+    if (!leg.boarding) leg.boarding = all.filter((x) => x < (leg.depart || "99:99")).pop() || null;
+  }
+  const term = t.match(/TERMINAL\s*:?\s*([A-Z0-9]{1,2})\b/);
+  leg.terminal = term ? term[1] : null;
+  const seat = t.match(/SEAT\s*(?:\/?\s*PLACE)?\s*:?\s*(\d{1,3}[A-K])\b/) || (row ? [null, row[4]] : null);
+  leg.seat = seat ? seat[1] : null;
+  const zone = t.match(/ZONE\s*:?\s*(\d)\b/);
+  leg.zone = zone ? zone[1] : null;
+  const fare = t.match(/^\s*((?:ECO|ECONOMY|PREMIUM|BUSINESS|SIGNATURE|COMFORT|FIRST)[A-Z ]*)$/m);
+  leg.cabin = fare ? titleCase(fare[1].trim()) : null;
+  const oper = t.match(/OPER\s*BY\s*\/?\s*EXPL\s*PAR\s*:\s*([^\n]+)/);
+  leg.airline = oper ? titleCase(oper[1].trim()) : CARRIERS[m[1]] || null;
+  const notes = [];
+  const rem = t.match(/REMARKS\s*\/?\s*OBSERVATIONS?\s*([A-Z0-9 ]+)/);
+  (rem ? rem[1].split(/\s+/) : []).filter((c) => SSR[c]).forEach((c) => notes.push(`${SSR[c]} (${c})`));
+  leg.notes = notes;
+  const ticket = t.match(/ETKT\s*(\d{13})/) || t.match(/\b(\d{13})\b/);
+  const ff = t.match(/AEROPLAN|MILES\s*&\s*MORE|FLYING RETURNS|EXECUTIVE CLUB/);
+  return { leg, passenger: findName(t), ticket: ticket ? ticket[1] : null, frequentFlyer: ff ? titleCase(ff[0]) : null };
+}
+
+function parseBagTag(raw, today) {
+  const t = raw.toUpperCase();
+  const ms = [...t.matchAll(RE_BAGLEG)];
+  if (!ms.length || /ETKT|BOARDING\s*TIME|PORTE/.test(t)) return null;
+  const chrono = ms.slice().reverse(); // tags list the final destination first
+  const legs = chrono.map((x, i) => ({
+    flight: x[2] + x[3], date: inferDate(x[4], x[5], today), to: x[1], from: i ? chrono[i - 1][1] : null, depart: hhmm(x[6], x[7]),
+  }));
+  const pnr = t.match(/\b([A-Z0-9]{6})\s+\d+\s*\/\s*(?:KG|LB)\b/);
+  const num = t.match(/\b(\d)\s?(\d{3})\s+([A-Z]{2})\s+(\d{6})\b/);
+  const cnt = t.match(/\b(\d+)\s*\/\s*(?:KG|LB)\b/);
+  return {
+    legs, passenger: findName(t), pnr: pnr && /[A-Z]/.test(pnr[1]) ? pnr[1] : null,
+    bag: { tag: num ? `${num[1]}${num[2]} ${num[3]} ${num[4]}` : null, to: ms[0][1], count: cnt ? +cnt[1] : 1 },
+  };
+}
+
+/** Split one OCR block holding several boarding passes (e.g. two passes in one photo). */
+function splitPasses(text) {
+  const lines = text.split(/\n/);
+  const etkt = [];
+  lines.forEach((ln, i) => { if (/\bETKT\b/i.test(ln)) etkt.push(i); });
+  let anchors = etkt, back = 2; // name + fare lines sit just above ETKT
+  if (etkt.length < 2) {
+    anchors = [];
+    lines.forEach((ln, i) => { if (RE_FD.test(ln.toUpperCase())) anchors.push(i); });
+    back = 3;
+  }
+  if (anchors.length < 2) return [text];
+  const cuts = anchors.map((a, k) => (k === 0 ? 0 : Math.max(anchors[k - 1] + 1, a - back)));
+  return cuts.map((c, k) => lines.slice(c, k + 1 < cuts.length ? cuts[k + 1] : lines.length).join("\n"));
+}
+
+function upsertLeg(legs, n, issues) {
+  const o = legs.find((l) => l.flight === n.flight && l.date === n.date);
+  if (!o) { legs.push(n); return; }
+  Object.entries(n).forEach(([k, v]) => {
+    if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) return;
+    if (o[k] === null || o[k] === undefined || o[k] === "" || (Array.isArray(o[k]) && !o[k].length)) o[k] = v;
+    else if (["from", "to", "depart"].includes(k) && o[k] !== v) issues.push(`${n.flight}: ${k} differs between documents (${o[k]} vs ${v})`);
+  });
+}
+
+/**
+ * Parse OCR text (one or many documents, separated by a line of ---) into a trip.
+ * Returns { trip, docs, issues, needs }. `needs` are blocking gaps; `issues` are warnings.
+ */
+function parseDocumentText(text, opts = {}) {
+  const today = opts.today;
+  const trip = { version: 1, legs: [] };
+  const docs = [], issues = [];
+  String(text).split(/\n\s*(?:-{3,}|={3,})\s*\n|\f/).map((s) => s.trim()).filter(Boolean).forEach((chunk) => {
+    const bag = parseBagTag(chunk, today);
+    if (bag) {
+      docs.push("bag tag");
+      bag.legs.forEach((l) => upsertLeg(trip.legs, l, issues));
+      trip.passenger = longer(trip.passenger, bag.passenger);
+      trip.pnr = trip.pnr || bag.pnr;
+      trip.bag = bag.bag;
+      return;
+    }
+    splitPasses(chunk).forEach((seg) => {
+      const p = parseBoardingPass(seg, today);
+      if (!p) { issues.push("Some text was not recognised as a boarding pass or bag tag"); return; }
+      docs.push("boarding pass");
+      upsertLeg(trip.legs, p.leg, issues);
+      trip.passenger = longer(trip.passenger, p.passenger);
+      trip.ticket = trip.ticket || p.ticket;
+      trip.frequentFlyer = trip.frequentFlyer || p.frequentFlyer;
+    });
+  });
+  // A bag tag chains legs, so a missing origin is the previous leg's destination.
+  trip.legs.sort((a, b) => `${a.date}${a.depart}`.localeCompare(`${b.date}${b.depart}`));
+  trip.legs.forEach((l, i) => { if (!l.from && i > 0 && trip.legs[i - 1].to) l.from = trip.legs[i - 1].to; });
+  Object.keys(trip).forEach((k) => (trip[k] == null || trip[k] === "") && delete trip[k]);
+  finalizeTrip(trip);
+  trip.legs.forEach((l) => { if (!l.gate && l.boarding) issues.push(`${l.flight}: no gate found`); });
+  return { trip, docs, issues, needs: tripNeeds(trip) };
+}
+
+/** Fill only the holes in `base` from `extra` (e.g. a Claude result). Never overrides what the parser found. */
+function fillGaps(base, extra) {
+  const out = JSON.parse(JSON.stringify(base));
+  const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+  Object.entries(extra || {}).forEach(([k, v]) => { if (k !== "legs" && empty(out[k]) && !empty(v)) out[k] = v; });
+  ((extra && extra.legs) || []).forEach((n) => {
+    const o = out.legs.find((l) => l.flight === n.flight && l.date === n.date);
+    if (!o) { out.legs.push(n); return; }
+    Object.entries(n).forEach(([k, v]) => { if (empty(o[k]) && !empty(v)) o[k] = v; });
+  });
+  return finalizeTrip(out);
 }
 
 // ──────────────── everything below needs the Scriptable runtime ────────────────
@@ -697,13 +911,9 @@ Rules:
 - Infer the year from today's date (departures are within the next few days). Put remarks (special meal, SSR codes, operated-by carrier) in notes.`;
   }
 
-  async function extractFromImages(images) {
+  async function callClaude(content) {
     const key = Keychain.contains(KEY_NAME) ? Keychain.get(KEY_NAME) : null;
-    if (!key) throw new Error("Add your Anthropic API key first (menu: Set API key).");
-    const content = images.map((img) => ({
-      type: "image",
-      source: { type: "base64", media_type: "image/jpeg", data: Data.fromJPEG(img, 0.7).toBase64String() },
-    }));
+    if (!key) throw new Error("Add your Anthropic API key first (Set Anthropic API key).");
     content.push({ type: "text", text: extractionPrompt() });
     const req = new Request("https://api.anthropic.com/v1/messages");
     req.method = "POST";
@@ -716,6 +926,11 @@ Rules:
     if (!m) throw new Error("Could not read a trip from the response.");
     return JSON.parse(m[0]);
   }
+  const extractFromImages = (images) => callClaude(images.map((img) => ({
+    type: "image",
+    source: { type: "base64", media_type: "image/jpeg", data: Data.fromJPEG(img, 0.7).toBase64String() },
+  })));
+  const extractFromText = (text) => callClaude([{ type: "text", text: `OCR text of the documents (separated by ---):\n${text}` }]);
 
   async function scanFlow() {
     const images = [];
@@ -745,6 +960,58 @@ Rules:
       await a.present();
       return false;
     }
+  }
+
+  // ───────────────────────────── import (OCR text / JSON / shared images) ─────────────────────────────
+  const NEED_LABEL = { from: "departure airport", to: "arrival airport", date: "date", depart: "departure time", fromTz: "departure time zone", toTz: "arrival time zone" };
+  const NEED_HINT = { from: "IATA code, e.g. DTW", to: "IATA code, e.g. LHR", date: "YYYY-MM-DD", depart: "HH:MM", fromTz: "e.g. Europe/Paris", toTz: "e.g. Europe/Paris" };
+  const say = async (title, message) => { const a = new Alert(); a.title = title; a.message = message; a.addAction("OK"); await a.present(); };
+
+  function reviewText(trip, notes, issues) {
+    const lines = trip.legs.map((l) => `${l.flight}  ${l.from || "?"} → ${l.to || "?"}  ${l.date || "?"}\n   boards ${l.boarding || "-"} · departs ${l.depart || "-"} · gate ${l.gate || "-"} · seat ${l.seat || "-"}`);
+    return `${trip.passenger || "Passenger not found"}${trip.pnr ? " · PNR " + trip.pnr : ""}\n\n${lines.join("\n")}\n\nRead from: ${notes.join(", ")}${issues.length ? "\n\nCheck: " + issues.slice(0, 4).join("; ") : ""}`;
+  }
+
+  /**
+   * Turn OCR text or trip JSON into a saved trip: parser first, Claude fills gaps (if a key is set),
+   * ask for anything still missing, show a review, then merge into the saved trip.
+   */
+  async function importFlow(input) {
+    const text = (typeof input === "string" ? input : JSON.stringify(input)).trim();
+    if (!text) { await say("Nothing to import", "The input was empty."); return false; }
+    let trip, notes = [], issues = [];
+    if (/^[\s`]*\{/.test(text)) {
+      try { trip = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); notes.push("trip JSON"); } catch (e) { /* fall through to text */ }
+    }
+    if (!trip) {
+      const res = parseDocumentText(text, { today: new Date().toISOString().slice(0, 10) });
+      trip = res.trip; issues = res.issues; notes.push(res.docs.length ? `${res.docs.join(" + ")} (on-device parser)` : "text");
+      const gaps = !trip.legs.length || tripNeeds(trip).length || trip.legs.some((l) => !l.gate && l.boarding);
+      if (gaps && Keychain.contains(KEY_NAME)) {
+        try { trip = fillGaps(trip, await extractFromText(text)); notes.push("Claude filled gaps"); }
+        catch (e) { issues.push("Claude fallback failed: " + (e.message || e)); }
+      }
+    }
+    if (!trip.legs || !trip.legs.length) { await say("No flights found", "Could not find a boarding pass or bag tag in that text. Try a clearer photo" + (Keychain.contains(KEY_NAME) ? "." : ", or set an Anthropic API key for a smarter fallback.")); return false; }
+    for (const n of tripNeeds(trip)) {
+      const leg = trip.legs.find((l) => l.flight === n.flight);
+      const a = new Alert();
+      a.title = `${n.flight}: missing ${NEED_LABEL[n.field]}`;
+      a.addTextField(NEED_HINT[n.field], "");
+      a.addAction("OK");
+      a.addCancelAction("Skip");
+      if ((await a.present()) === 0 && a.textFieldValue(0).trim()) leg[n.field] = ["from", "to"].includes(n.field) ? a.textFieldValue(0).trim().toUpperCase() : a.textFieldValue(0).trim();
+    }
+    finalizeTrip(trip);
+    if (tripNeeds(trip).length) { await say("Still incomplete", "Some flights are missing required details, so nothing was saved."); return false; }
+    const r = new Alert();
+    r.title = "Import this trip?";
+    r.message = reviewText(trip, notes, issues);
+    r.addAction("Save");
+    r.addCancelAction("Cancel");
+    if ((await r.present()) !== 0) return false;
+    saveTrip(mergeTrips(loadTrip(), trip));
+    return true;
   }
 
   // ───────────────────────────── edit ─────────────────────────────
@@ -848,9 +1115,7 @@ Rules:
       const act = (title, sub, fn) => addRow(table, [{ title, sub, color: C.blue, tf: F.reg(17), sf: F.reg(12), subColor: C.label3 }], { height: 54, onSelect: async () => { await fn(); render(); table.reload(); } });
       sectionHeader(table, "Trip");
       act("Scan boarding pass or itinerary", "Photos to structured trip, using Claude", async () => { await scanFlow(); });
-      act("Paste trip JSON", "From the clipboard", async () => {
-        try { saveTrip(JSON.parse(Pasteboard.paste())); } catch (e) { const a = new Alert(); a.title = "Clipboard is not valid trip JSON"; a.addAction("OK"); await a.present(); }
-      });
+      act("Import from clipboard", "Boarding-pass text (OCR) or trip JSON", async () => { await importFlow(Pasteboard.paste() || ""); });
       act("Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
       sectionHeader(table, "Live status");
       act("Refresh live status now", "Gate, terminal and delays from FlightAware", async () => {
@@ -889,6 +1154,16 @@ Rules:
   if (config.runsInWidget) {
     Script.setWidget(await buildWidget(config.widgetFamily));
   } else {
+    // From a Shortcut ("Run Script" with text), the Share sheet (text or images), or opened by hand.
+    const sp = args.shortcutParameter;
+    const inbound = sp != null && sp !== "" ? sp : args.plainTexts && args.plainTexts.length ? args.plainTexts.join("\n---\n") : null;
+    let imported = false;
+    if (inbound) imported = await importFlow(inbound);
+    else if (args.images && args.images.length) {
+      try { saveTrip(mergeTrips(loadTrip(), await extractFromImages(args.images))); imported = true; }
+      catch (e) { await say("Could not read the photos", String(e.message || e) + "\nTip: use the Import shortcut, which reads text on-device."); }
+    }
+    if (imported) Script.setShortcutOutput("Trip updated");
     await runApp();
   }
   Script.complete();

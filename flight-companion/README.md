@@ -15,10 +15,31 @@ A single Scriptable script that is both an **app** and a **widget** for the trip
 2. In Scriptable tap **+**, paste the contents of `FlightCompanion.js`, name it `Flight Companion`.
 3. Run it once. Tap **Set API key** and paste an Anthropic API key (stored in the iOS Keychain).
 4. Tap **Scan boarding pass / itinerary**, add photos (boarding passes, bag tag, itinerary screenshot), tap **Done, extract**.
-   No key? Copy a trip JSON (see `trips/example.json`) and use **Paste trip JSON**.
+   No key? Use the on-device import below, or copy a trip JSON (see `trips/example.json`) and use **Import from clipboard**.
 5. Long-press Home Screen, **+**, Scriptable, pick a size, Edit Widget, Script: `Flight Companion`.
 
 Tip: a Shortcuts automation (e.g. "When I open Air Canada") that runs the script gives a one-tap refresh.
+
+## On-device import (no network, no API key)
+Apple's OCR reads the photo, the script's parser turns the text into legs. Nothing leaves the phone.
+
+**Build the Shortcut once** (Shortcuts app, new shortcut named `Flight Companion Import`):
+1. Shortcut details: turn on **Show in Share Sheet**, accept **Images**. Run it from Photos or the Share sheet on any boarding-pass or bag-tag photo.
+2. **Repeat with Each** item in *Shortcut Input*:
+   - **Extract Text from Image** (input: Repeat Item)
+   - **Add to Variable** `Pages`
+3. **Combine Text**: *Pages*, separator **Custom**, with a line containing `---` (new line, `---`, new line).
+4. **Run Script** (Scriptable): script `Flight Companion`, parameter = the combined text, turn on *Run in App*.
+
+The script then:
+1. parses the text (several boarding passes in one photo are split automatically; a bag tag fills in the chain of legs and the bag number),
+2. if something is missing and an Anthropic key is set, asks Claude to fill only the gaps (text only, no photo),
+3. asks you for anything still missing (for example the first origin when you only have a bag tag),
+4. shows **Import this trip?** with what it read, so you can catch a misread before saving.
+
+Optional on iOS 26 devices with Apple Intelligence: insert **Use Model** (on-device) between steps 3 and 4 to turn the text into JSON. The script accepts JSON or raw text, but the on-device model is smaller and makes more mistakes, so the plain text path is the default.
+
+What the parser knows: Air Canada style boarding passes (boarding time, gate, seat, zone, cabin, departure time, operated-by, meal codes), and the standard bag tag layout. Other airlines usually still work because it anchors on labels (`Boarding time`, `Gate`, `Seat`, `Departure time`), and the Claude fallback covers the rest. Arrival times are never printed on passes, so they are estimated from distance and marked `~`.
 
 ## How it works
 - **Scan** sends your photos to Claude vision with a strict JSON schema (`extractionPrompt()`), then merges the result into the saved trip. Manual edits are never overwritten by empty fields.
@@ -45,6 +66,7 @@ Real trip files in this repo must be named `*.local.json` (git-ignored). The rep
 ## Check the logic off-device
 ```
 node tools/timeline.js trips/example.json 2026-12-08T12:00:00Z
+node tools/parse-test.js   # OCR text -> trip parser against sanitized fixtures (tools/fixtures)
 node tools/test.js   # live gate/delay/pin/misconnect/cancel checks against a mock AeroAPI response
 node tools/smoke.js  # runs every widget size and the app against stub Scriptable classes (catches code errors, not iOS rendering)
 ```
