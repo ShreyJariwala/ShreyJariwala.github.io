@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints the trip timeline as the widget would compute it.
-//   node tools/timeline.js trips/2026-12-07-A6J7UK.json [ISO-time-to-pretend-it-is]
+//   node tools/timeline.js trips/example.json [ISO-time-to-pretend-it-is]
 const fs = require("fs");
 const L = require("./load-logic")();
 
