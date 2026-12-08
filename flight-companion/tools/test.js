@@ -52,4 +52,15 @@ const landed = L.updateMessage(afterLhr, "landed");
 assert.ok(/^Landed in London \(AC858\)\. Next: AI128 to Mumbai, departs /.test(landed), landed);
 assert.strictEqual(L.updateMessage({ legs: [], focus: 0 }, "seated"), "");
 console.log("update messages:", seated, "|", landed);
+
+// fillGaps: parser stays authoritative; a model may fill blanks but not invent flights when addLegs is false.
+const base = { passenger: "", legs: [{ flight: "AC858", date: "2026-12-08", from: "YYZ", to: "LHR", gate: null, seat: "40K", boarding: "22:10", depart: "23:00" }] };
+const model = { passenger: "DOE JANE", legs: [
+  { flight: "AC858", date: "2026-12-08", from: "YYZ", to: "LHR", gate: "E", seat: "99Z" },
+  { flight: "XX999", date: "2026-12-08", from: "YYZ", to: "JFK", depart: "10:00" } ] };
+const filled = L.fillGaps(base, model, { addLegs: false });
+assert.strictEqual(filled.legs.length, 1, "model cannot add legs");
+assert.strictEqual(filled.legs[0].gate, "E"); assert.strictEqual(filled.legs[0].seat, "40K", "parser value wins");
+assert.strictEqual(L.fillGaps(base, model).legs.length, 2, "default still adds legs (Claude path)");
+console.log("fillGaps model guard ok");
 console.log("all live-status tests passed");

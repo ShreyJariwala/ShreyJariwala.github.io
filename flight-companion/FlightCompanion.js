@@ -22,7 +22,7 @@ const PEOPLE_FILE = "flight-companion-people.json"; // [{ name, phone }] for "Se
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v13"; // bump on every change so you can see which copy is installed
+const VERSION = "v14"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -583,13 +583,14 @@ function parseDocumentText(text, opts = {}) {
 }
 
 /** Fill only the holes in `base` from `extra` (e.g. a Claude result). Never overrides what the parser found. */
-function fillGaps(base, extra) {
+function fillGaps(base, extra, opts = {}) {
+  const addLegs = opts.addLegs !== false; // false: only fill fields of flights the parser already found
   const out = JSON.parse(JSON.stringify(base));
   const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
   Object.entries(extra || {}).forEach(([k, v]) => { if (k !== "legs" && empty(out[k]) && !empty(v)) out[k] = v; });
   ((extra && extra.legs) || []).forEach((n) => {
     const o = out.legs.find((l) => l.flight === n.flight && l.date === n.date);
-    if (!o) { out.legs.push(n); return; }
+    if (!o) { if (addLegs) out.legs.push(n); return; }
     Object.entries(n).forEach(([k, v]) => { if (empty(o[k]) && !empty(v)) o[k] = v; });
   });
   return finalizeTrip(out);
@@ -1191,8 +1192,13 @@ Rules:
    * Turn OCR text or trip JSON into a saved trip: parser first, Claude fills gaps (if a key is set),
    * ask for anything still missing, show a review, then merge into the saved trip.
    */
+  // Shortcut input may be "OCR text" + MODEL_MARK + "JSON from the on-device Use Model action".
+  const MODEL_MARK = "=====MODEL=====";
   async function importFlow(input) {
-    const text = (typeof input === "string" ? input : JSON.stringify(input)).trim();
+    const whole = (typeof input === "string" ? input : JSON.stringify(input)).trim();
+    const mi = whole.indexOf(MODEL_MARK);
+    const text = (mi >= 0 ? whole.slice(0, mi) : whole).trim();
+    const modelRaw = mi >= 0 ? whole.slice(mi + MODEL_MARK.length) : "";
     if (!text) { await say("Nothing to import", "The input was empty."); return false; }
     let trip, notes = [], issues = [];
     if (/^[\s`]*\{/.test(text)) {
@@ -1201,8 +1207,15 @@ Rules:
     if (!trip) {
       const res = parseDocumentText(text, { today: new Date().toISOString().slice(0, 10) });
       trip = res.trip; issues = res.issues; notes.push(res.docs.length ? `${res.docs.join(" + ")} (on-device parser)` : "text");
-      const gaps = !trip.legs.length || tripNeeds(trip).length || trip.legs.some((l) => !l.gate && l.boarding);
-      if (gaps && Keychain.contains(KEY_NAME)) {
+      const needsMore = () => !trip.legs.length || tripNeeds(trip).length || trip.legs.some((l) => !l.gate && l.boarding);
+      if (needsMore() && modelRaw.includes("{")) {
+        try {
+          const mt = JSON.parse(modelRaw.slice(modelRaw.indexOf("{"), modelRaw.lastIndexOf("}") + 1));
+          trip = fillGaps(trip, mt, { addLegs: !trip.legs.length });
+          notes.push("on-device model filled gaps");
+        } catch (e) { issues.push("On-device model output was not valid JSON, ignored"); }
+      }
+      if (needsMore() && Keychain.contains(KEY_NAME)) {
         try { trip = fillGaps(trip, await extractFromText(text)); notes.push("Claude filled gaps"); }
         catch (e) { issues.push("Claude fallback failed: " + (e.message || e)); }
       }

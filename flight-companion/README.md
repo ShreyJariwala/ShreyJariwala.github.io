@@ -37,7 +37,23 @@ The script then:
 3. asks you for anything still missing (for example the first origin when you only have a bag tag),
 4. shows **Import this trip?** with what it read, so you can catch a misread before saving.
 
-Optional on iOS 26 devices with Apple Intelligence: insert **Use Model** (on-device) between steps 3 and 4 to turn the text into JSON. The script accepts JSON or raw text, but the on-device model is smaller and makes more mistakes, so the plain text path is the default.
+### Add Apple's Use Model step (optional gap-filler)
+With **Use Model** the phone's own model reads the OCR text and fills what the parser could not (a missing gate or seat, a garbled name). The parser stays in charge: the model only fills blank fields, it never overrides a value the parser found and it cannot add flights. Pick **On-Device** so nothing leaves the phone and it works offline.
+
+Between steps 3 and 4 above:
+- **Use Model** (On-Device), prompt below with the *Combined Text* variable at the end.
+- **Text** action containing: *Combined Text*, a new line, `=====MODEL=====`, a new line, the *Model Response*.
+- **Run Script**: parameter = that Text.
+
+Prompt:
+```
+Extract the flights from this boarding-pass and bag-tag OCR text into ONE JSON object. Reply with JSON only: no prose, no code fences. Never invent a gate, seat or terminal: use null if the text does not show it.
+{"passenger":"","pnr":"","legs":[{"flight":"AC858","from":"IATA","to":"IATA","date":"YYYY-MM-DD","boarding":"HH:MM or null","depart":"HH:MM","gate":null,"terminal":null,"seat":null}]}
+A lone letter gate like "E" is a pier: keep it as "E". A bag tag lists airports in reverse order.
+OCR text:
+```
+
+If the model answers with something that isn't JSON, the script ignores it and carries on with the parser (and Claude, if a key is set).
 
 What the parser knows: Air Canada style boarding passes (boarding time, gate, seat, zone, cabin, departure time, operated-by, meal codes), and the standard bag tag layout. Other airlines usually still work because it anchors on labels (`Boarding time`, `Gate`, `Seat`, `Departure time`), and the Claude fallback covers the rest. Arrival times are never printed on passes, so they are estimated from distance and marked `~`.
 
