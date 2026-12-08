@@ -29,6 +29,15 @@ Tip: a Shortcuts automation (e.g. "When I open Air Canada") that runs the script
 - Arrival times marked `~` are estimates (boarding passes do not print them).
 - The widget asks iOS to refresh at boarding, gate close, departure and arrival, otherwise about every 15 min. iOS decides the real cadence.
 
+## Live gate updates (FlightAware AeroAPI)
+1. Create an AeroAPI key at flightaware.com/aeroapi (check their current free/personal tier and pricing).
+2. In the app tap **Set live-status key**, then **Refresh live status now** to test.
+3. After that the app and every widget refresh pull live data on their own, at most once per 10 min per leg, for the current and next leg only.
+
+What changes when live data arrives: gate and terminal (shown teal in widgets), delay (amber `DELAYED +40m`, boarding slides with it), cancellations (red), arrival gate and baggage belt (in the app), and layover maths recomputed from live arrival and departure. If a delay means the next gate closes before you land, the layover turns red: **AT RISK**.
+A gate or terminal you type yourself is pinned and beats live data. Blank the field to hand it back to the live feed.
+Footer shows `● LIVE · updated HH:MM`, or `○ MANUAL` when there is no live data.
+
 ## Privacy
 Photos go to the Anthropic API only when you tap Scan. Trip data stays in Scriptable's local Documents folder.
 Real trip files in this repo must be named `*.local.json` (git-ignored). The repo is public.
@@ -36,10 +45,10 @@ Real trip files in this repo must be named `*.local.json` (git-ignored). The rep
 ## Check the logic off-device
 ```
 node tools/timeline.js trips/example.json 2026-12-08T12:00:00Z
+node tools/test.js   # live gate/delay/pin/misconnect/cancel checks against a mock AeroAPI response
 ```
 Pretends it is that moment and prints phase, gates and layovers.
 
 ## Roadmap
-- Live gate/terminal/delay feed (AeroDataBox or FlightAware AeroAPI key in Keychain) to auto-update gates.
 - Walking-time estimate per terminal change.
 - Multiple trips.

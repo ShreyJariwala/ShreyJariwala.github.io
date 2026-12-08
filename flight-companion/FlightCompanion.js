@@ -16,6 +16,9 @@
 // ───────────────────────────── config ─────────────────────────────
 const TRIP_FILE = "flight-companion-trip.json";
 const KEY_NAME = "flight-companion.anthropic-key";
+const AERO_KEY_NAME = "flight-companion.aeroapi-key"; // FlightAware AeroAPI (live gates/delays)
+const LIVE_FILE = "flight-companion-live.json";
+const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
 
@@ -103,6 +106,7 @@ function terminalInfo(leg) {
 }
 
 function phaseOf(l, now) {
+  if (l.cancelled) return "cancelled";
   if (now >= l.arr) return "landed";
   if (now >= l.dep) return "inflight";
   if (now >= l.dep - GATE_CLOSE_MIN * 60000) return "closed";
@@ -110,25 +114,73 @@ function phaseOf(l, now) {
   return "upcoming";
 }
 
-function prepareLeg(raw) {
+const legKey = (l) => `${l.flight}|${l.date}`;
+const schedDepUtc = (raw) => localToUtc(`${raw.date}T${raw.depart}`, raw.fromTz || (AIRPORTS[raw.from] || {}).tz || "UTC");
+
+/** Pick the AeroAPI flight record that matches this leg (right route, scheduled within 36h). */
+function pickFlight(resp, raw) {
+  const want = schedDepUtc(raw);
+  const near = (f) => Math.abs(Date.parse(f.scheduled_out) - want);
+  const ok = ((resp && resp.flights) || []).filter(
+    (f) =>
+      f.scheduled_out && near(f) < 36 * 3600e3 &&
+      (!f.origin || !f.origin.code_iata || f.origin.code_iata === raw.from) &&
+      (!f.destination || !f.destination.code_iata || f.destination.code_iata === raw.to)
+  );
+  ok.sort((a, b) => near(a) - near(b));
+  return ok[0] || null;
+}
+
+/** AeroAPI flight record -> the small live entry we cache. Gate-out/gate-in times match boarding-pass times. */
+function toLiveEntry(f, now) {
+  const ms = (x) => (x ? Date.parse(x) : null);
+  return {
+    gate: f.gate_origin || null, terminal: f.terminal_origin || null,
+    arrGate: f.gate_destination || null, arrTerminal: f.terminal_destination || null,
+    baggage: f.baggage_claim || null,
+    dep: ms(f.actual_out) || ms(f.estimated_out) || ms(f.scheduled_out),
+    arr: ms(f.actual_in) || ms(f.estimated_in) || ms(f.scheduled_in),
+    cancelled: !!f.cancelled, status: f.status || null, fetchedAt: now,
+  };
+}
+
+function prepareLeg(raw, lv) {
   const a = AIRPORTS[raw.from] || {};
   const b = AIRPORTS[raw.to] || {};
   const fromTz = raw.fromTz || a.tz || "UTC";
   const toTz = raw.toTz || b.tz || "UTC";
-  const dep = localToUtc(`${raw.date}T${raw.depart}`, fromTz);
+  const schedDep = localToUtc(`${raw.date}T${raw.depart}`, fromTz);
+  let dep = schedDep;
   let brd = raw.boarding ? localToUtc(`${raw.date}T${raw.boarding}`, fromTz) : dep - 45 * 60000;
   if (brd > dep) brd -= 864e5;
-  const arr = raw.arrive ? localToUtc(raw.arrive, toTz) : dep + (raw.durationMin || 120) * 60000;
+  let arr = raw.arrive ? localToUtc(raw.arrive, toTz) : dep + (raw.durationMin || 120) * 60000;
+
+  // Live data layers on top. Ignore it if it clearly describes another day's flight.
+  const live = lv && lv.dep && Math.abs(lv.dep - schedDep) < 36 * 3600e3 ? lv : null;
+  const delayMin = live ? Math.round((live.dep - schedDep) / 60000) : 0;
+  let arriveEstimated = raw.arriveEstimated;
+  if (live) {
+    dep = live.dep;
+    brd += Math.max(0, delayMin) * 60000; // boarding slides with a delay, never earlier
+    if (live.arr) { arr = live.arr; arriveEstimated = false; }
+  }
+  // Manual edits (pinned) beat live. Otherwise live beats what was printed on the pass.
+  const gate = !raw.pinGate && live && live.gate ? live.gate : raw.gate;
+  const terminal = !raw.pinTerminal && live && live.terminal ? live.terminal : raw.terminal;
+  const eff = { ...raw, gate, terminal };
   return {
-    ...raw, fromTz, toTz, dep, brd, arr,
+    ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, delayMin,
     fromCity: a.city || raw.from, toCity: b.city || raw.to,
-    gateI: gateInfo(raw), termI: terminalInfo(raw), airlineCode: airlineOf(raw.flight),
+    gateI: gateInfo(eff), termI: terminalInfo(eff), airlineCode: airlineOf(raw.flight),
     boardingKnown: !!raw.boarding,
+    live: !!live, liveAt: live ? live.fetchedAt : null, cancelled: !!(live && live.cancelled),
+    gateLive: !!(live && live.gate && !raw.pinGate), arrGate: live ? live.arrGate : null,
+    arrTerminal: (live && live.arrTerminal) || raw.arrTerminal || null, baggage: live ? live.baggage : null,
   };
 }
 
-function buildTimeline(trip, now = Date.now()) {
-  const legs = (trip.legs || []).map(prepareLeg).sort((x, y) => x.dep - y.dep);
+function buildTimeline(trip, now = Date.now(), live = {}) {
+  const legs = (trip.legs || []).map((r) => prepareLeg(r, (live || {})[legKey(r)])).sort((x, y) => x.dep - y.dep);
   legs.forEach((l) => (l.phase = phaseOf(l, now)));
   legs.forEach((l, i) => {
     const n = legs[i + 1];
@@ -140,7 +192,7 @@ function buildTimeline(trip, now = Date.now()) {
       airport: l.to, city: l.toCity, minutes,
       toBoarding: Math.round((n.brd - l.arr) / 60000),
       toGateClose: Math.round((n.dep - GATE_CLOSE_MIN * 60000 - l.arr) / 60000),
-      level: minutes < 60 ? "tight" : minutes < 120 ? "short" : "ok",
+      level: n.dep - GATE_CLOSE_MIN * 60000 < l.arr ? "risk" : minutes < 60 ? "tight" : minutes < 120 ? "short" : "ok",
       terminalChange: arrTerm && depTerm ? arrTerm !== depTerm : null,
       bagsThrough: !!(trip.bag && trip.bag.to && trip.bag.to !== l.to),
       estimated: !!l.arriveEstimated,
@@ -155,7 +207,7 @@ function buildTimeline(trip, now = Date.now()) {
 /** Merge a freshly extracted trip into the saved one. Manual edits survive empty fields. */
 function mergeTrips(oldTrip, incoming) {
   if (!oldTrip || !oldTrip.legs || (oldTrip.pnr && incoming.pnr && oldTrip.pnr !== incoming.pnr)) return incoming;
-  const key = (l) => `${l.flight}|${l.date}`;
+  const key = legKey;
   const byKey = new Map(oldTrip.legs.map((l) => [key(l), l]));
   incoming.legs.forEach((n) => {
     const o = byKey.get(key(n)) || {};
@@ -169,7 +221,7 @@ function mergeTrips(oldTrip, incoming) {
 }
 
 function describeLayover(lo) {
-  const tag = lo.level === "tight" ? "TIGHT" : lo.level === "short" ? "Short" : "Comfortable";
+  const tag = lo.level === "risk" ? "AT RISK: gate closes before you land" : lo.level === "tight" ? "TIGHT" : lo.level === "short" ? "Short" : "Comfortable";
   const bits = [`${lo.estimated ? "~" : ""}${fmtDur(lo.minutes)} at ${lo.airport}`, tag];
   if (lo.terminalChange === true) bits.push("change terminal");
   if (lo.terminalChange === false) bits.push("same terminal");
@@ -185,6 +237,48 @@ function describeLayover(lo) {
   const tripPath = fm.joinPath(fm.documentsDirectory(), TRIP_FILE);
   const loadTrip = () => (fm.fileExists(tripPath) ? JSON.parse(fm.readString(tripPath)) : null);
   const saveTrip = (t) => fm.writeString(tripPath, JSON.stringify(t, null, 2));
+  const livePath = fm.joinPath(fm.documentsDirectory(), LIVE_FILE);
+  const loadLive = () => { try { return fm.fileExists(livePath) ? JSON.parse(fm.readString(livePath)) : {}; } catch (e) { return {}; } };
+  const saveLive = (o) => fm.writeString(livePath, JSON.stringify(o));
+
+  /**
+   * Pull live gate/terminal/delay for the current and next leg from FlightAware AeroAPI.
+   * Throttled per leg; `force` skips the throttle. Never throws: errors land in live.__meta.
+   */
+  async function refreshLive(force = false) {
+    const key = Keychain.contains(AERO_KEY_NAME) ? Keychain.get(AERO_KEY_NAME) : null;
+    const trip = loadTrip();
+    if (!key || !trip) return { ok: false, reason: key ? "No trip loaded" : "No live-status key set" };
+    const live = loadLive();
+    const now = Date.now();
+    const tl = buildTimeline(trip, now, live);
+    const targets = tl.legs.slice(tl.focus, tl.focus + 2).filter((l) => l.phase !== "landed" && now > schedDepUtc(l) - 30 * 3600e3);
+    let calls = 0;
+    live.__meta = live.__meta || {};
+    for (const l of targets) {
+      const k = legKey(l);
+      if (!force && live[k] && now - live[k].fetchedAt < LIVE_MIN_INTERVAL_MIN * 60000) continue;
+      try {
+        const d = schedDepUtc(l);
+        const q = (t) => encodeURIComponent(new Date(t).toISOString().replace(/\.\d+Z$/, "Z"));
+        const req = new Request(`https://aeroapi.flightaware.com/aeroapi/flights/${encodeURIComponent(l.flight)}?start=${q(d - 6 * 3600e3)}&end=${q(d + 6 * 3600e3)}`);
+        req.headers = { "x-apikey": key, Accept: "application/json" };
+        const json = await req.loadJSON();
+        const status = req.response && req.response.statusCode;
+        if (status !== 200) throw new Error(status === 401 ? "Live key rejected (401)" : status === 429 ? "Live API rate limit (429)" : `Live API error ${status}`);
+        const f = pickFlight(json, l);
+        live[k] = f ? toLiveEntry(f, now) : { fetchedAt: now, noMatch: true };
+        calls++;
+        live.__meta.lastOk = now;
+        delete live.__meta.lastError;
+      } catch (e) {
+        live.__meta.lastError = String(e.message || e);
+        live.__meta.lastErrorAt = now;
+      }
+    }
+    saveLive(live);
+    return { ok: !live.__meta.lastError, calls, reason: live.__meta.lastError };
+  }
 
   // ───────────────────────────── theme ─────────────────────────────
   const C = {
@@ -196,7 +290,20 @@ function describeLayover(lo) {
     upcoming: ["SCHEDULED", C.muted], boarding: ["BOARDING", C.green],
     closed: ["GATE CLOSING", C.red], inflight: ["IN FLIGHT", C.teal], landed: ["LANDED", C.muted],
   };
-  const LEVEL_COLOR = { tight: C.red, short: C.amber, ok: C.green };
+  const LEVEL_COLOR = { risk: C.red, tight: C.red, short: C.amber, ok: C.green };
+  PHASE.cancelled = ["CANCELLED", C.red];
+  /** Status chip for a leg, including delays. */
+  function phaseLabel(l) {
+    if (l.phase === "upcoming" || l.phase === "boarding" || l.phase === "closed") {
+      if (l.delayMin >= 5 && l.phase === "upcoming") return [`DELAYED +${l.delayMin}m`, C.amber];
+    }
+    return PHASE[l.phase];
+  }
+  const fmtLocal = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  function liveLine(tl) {
+    const l = tl.legs[tl.focus];
+    return l && l.live ? `● LIVE · updated ${fmtLocal(l.liveAt)}` : "○ MANUAL · no live data";
+  }
 
   function T(parent, s, size = 12, color = C.text, bold = false, lines = 1) {
     const t = parent.addText(String(s));
@@ -240,13 +347,15 @@ function describeLayover(lo) {
     const l = tl.legs[tl.focus];
     if (!l) return { text: "No trip loaded", color: C.muted };
     const prev = tl.legs[tl.focus - 1];
+    if (l.phase === "cancelled") return { text: `${l.flight} CANCELLED. See the airline now`, color: C.red };
     if (l.phase === "inflight") return { text: `Lands ${fmtTime(l.arr, l.toTz)} in ${l.toCity}`, ms: l.arr, color: C.teal };
     if (l.phase === "closed") return { text: `Gate ${l.gateI.text} closing`, ms: l.dep, color: C.red };
     if (l.phase === "boarding") return { text: `Boarding now · Gate ${l.gateI.text}`, ms: l.dep - GATE_CLOSE_MIN * 60000, color: C.green };
     if (prev && prev.phase === "landed" && prev.layover) {
       return { text: `${prev.layover.city} connection · boards ${l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "TBD"}`, ms: l.brd, color: LEVEL_COLOR[prev.layover.level] };
     }
-    return { text: `Boards ${fmtTime(l.brd, l.fromTz)} · Gate ${l.gateI.text}`, ms: l.brd, color: C.text };
+    const late = l.delayMin >= 5 ? ` · ${l.delayMin}m late` : "";
+    return { text: `Boards ${fmtTime(l.brd, l.fromTz)} · Gate ${l.gateI.text}${late}`, ms: l.brd, color: l.delayMin >= 5 ? C.amber : C.text };
   }
 
   // ───────────────────────────── widgets ─────────────────────────────
@@ -262,7 +371,7 @@ function describeLayover(lo) {
   }
 
   function legCard(parent, l, big = true) {
-    const [label, color] = PHASE[l.phase];
+    const [label, color] = phaseLabel(l);
     const top = parent.addStack();
     top.centerAlignContent();
     T(top, l.flight, 12, C.muted, true);
@@ -281,7 +390,7 @@ function describeLayover(lo) {
     legCard(w, l);
     w.addSpacer(6);
     const row = w.addStack();
-    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : C.text, 20);
+    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : l.gateLive ? C.teal : C.text, 20);
     row.addSpacer(6);
     tile(row, "TERM", (l.termI.hinted ? "~" : "") + l.termI.text, C.text, 20);
     w.addSpacer();
@@ -301,7 +410,7 @@ function describeLayover(lo) {
     legCard(left, l);
     left.addSpacer(6);
     const row = left.addStack();
-    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : C.text, 20);
+    tile(row, "GATE", l.gateI.text, l.gateI.pending ? C.amber : l.gateLive ? C.teal : C.text, 20);
     row.addSpacer(5);
     tile(row, "TERM", (l.termI.hinted ? "~" : "") + l.termI.text, C.text, 20);
     row.addSpacer(5);
@@ -321,6 +430,8 @@ function describeLayover(lo) {
       right.addSpacer(6);
       T(right, describeLayover(l.layover), 10, LEVEL_COLOR[l.layover.level], true, 3);
     }
+    right.addSpacer();
+    T(right, liveLine(tl), 8, l.live ? C.green : C.muted);
     return w;
   }
 
@@ -339,7 +450,7 @@ function describeLayover(lo) {
       card.backgroundColor = focus ? C.card : new Color("#142038");
       card.cornerRadius = 10;
       card.setPadding(7, 10, 7, 10);
-      const [label, color] = PHASE[l.phase];
+      const [label, color] = phaseLabel(l);
       const a = card.addStack();
       a.centerAlignContent();
       T(a, `${l.flight}  ${l.from} → ${l.to}`, 14, C.text, true);
@@ -361,6 +472,7 @@ function describeLayover(lo) {
     w.addSpacer();
     const h = headline(tl, now);
     T(w, h.text, 11, h.color, true);
+    T(w, liveLine(tl), 8, tl.legs[tl.focus] && tl.legs[tl.focus].live ? C.green : C.muted);
     return w;
   }
 
@@ -383,7 +495,8 @@ function describeLayover(lo) {
     return w;
   }
 
-  function buildWidget(family) {
+  async function buildWidget(family) {
+    try { await refreshLive(); } catch (e) { /* widget must still render */ }
     const trip = loadTrip();
     const now = Date.now();
     if (!trip) {
@@ -391,7 +504,7 @@ function describeLayover(lo) {
       T(w, "Open Flight Companion in Scriptable and add a trip", 12, C.muted, false, 4);
       return w;
     }
-    const tl = buildTimeline(trip, now);
+    const tl = buildTimeline(trip, now, loadLive());
     let w;
     if (family && family.startsWith("accessory")) w = lockWidget(family, tl, now);
     else if (family === "large" || family === "extraLarge") w = largeWidget(tl, now);
@@ -481,9 +594,9 @@ Rules:
     const target = trip.legs.find((x) => x.flight === leg.flight && x.date === leg.date);
     const a = new Alert();
     a.title = `${leg.flight} ${leg.from} → ${leg.to}`;
-    a.message = "Gates change. Update here and the widget follows.";
-    a.addTextField("Gate", target.gate || "");
-    a.addTextField("Terminal", target.terminal || "");
+    a.message = "A value you change is pinned and beats live data. Blank it to return to live.";
+    a.addTextField("Gate", leg.gate || "");
+    a.addTextField("Terminal", leg.terminal || "");
     a.addTextField("Seat", target.seat || "");
     a.addTextField("Boarding HH:MM", target.boarding || "");
     a.addTextField("Departure HH:MM", target.depart || "");
@@ -492,8 +605,10 @@ Rules:
     if ((await a.present()) === -1) return;
     const v = (n) => a.textFieldValue(n).trim() || null;
     const t = (n) => { const x = v(n); return x && /^\d{1,2}:\d{2}$/.test(x) ? x.padStart(5, "0") : null; };
-    target.gate = v(0);
-    target.terminal = v(1);
+    // Only a value you actually changed becomes a manual override (pinned over live data).
+    // Blank it to hand control back to the live feed.
+    if ((v(0) || "") !== (leg.gate || "")) { target.gate = v(0); target.pinGate = !!v(0); }
+    if ((v(1) || "") !== (leg.terminal || "")) { target.terminal = v(1); target.pinTerminal = !!v(1); }
     target.seat = v(2);
     target.boarding = t(3);
     target.depart = t(4) || target.depart;
@@ -525,18 +640,20 @@ Rules:
         row(table, "No trip yet", "Scan a boarding pass or load the sample below.");
       } else {
         const now = Date.now();
-        const tl = buildTimeline(trip, now);
+        const live = loadLive();
+        const tl = buildTimeline(trip, now, live);
         row(table, trip.passenger || "Trip", `PNR ${trip.pnr || "-"}${trip.bag ? `  ·  Bag tagged to ${trip.bag.to}` : ""}`, { bg: C.bg1, height: 64 });
         const h = headline(tl, now);
-        row(table, h.text, "What matters right now", { color: h.color, bg: C.card, height: 64 });
+        const meta = live.__meta || {};
+        row(table, h.text, `${liveLine(tl)}${meta.lastError ? `  ·  ${meta.lastError}` : ""}`, { color: h.color, bg: C.card, height: 64 });
         tl.legs.forEach((l, i) => {
-          const [label, color] = PHASE[l.phase];
+          const [label, color] = phaseLabel(l);
           row(table, `${l.flight}  ${l.from} → ${l.to}`, `${fmtDay(l.dep, l.fromTz)} · ${l.airline || ""} · ${label}`, {
             color: i === tl.focus ? C.teal : C.text, bg: C.bg1, size: 19, height: 60, subColor: color,
             onSelect: async () => { await editLeg(l); render(); table.reload(); },
           });
           const g = `Gate ${l.gateI.text}${l.gateI.pending ? " (pending)" : ""}  ·  Terminal ${l.termI.hinted ? "~" : ""}${l.termI.text}  ·  Seat ${l.seat || "-"}`;
-          const times = `Boards ${l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "TBD"} · Departs ${fmtTime(l.dep, l.fromTz)} · Arrives ${l.arriveEstimated ? "~" : ""}${fmtTime(l.arr, l.toTz)} (${l.toCity})`;
+          const times = `Boards ${l.boardingKnown ? fmtTime(l.brd, l.fromTz) : "TBD"} · Departs ${fmtTime(l.dep, l.fromTz)} · Arrives ${l.arriveEstimated ? "~" : ""}${fmtTime(l.arr, l.toTz)} (${l.toCity})${l.arrGate ? ` · arrival gate ${l.arrGate}` : ""}${l.baggage ? ` · belt ${l.baggage}` : ""}`;
           row(table, g, times, { bg: C.bg1, size: 14, height: 56, onSelect: async () => { await editLeg(l); render(); table.reload(); } });
           if (l.layover) row(table, "⏱ " + describeLayover(l.layover), `Gate closes ${GATE_CLOSE_MIN} min before departure of ${l.layover.next}`, { color: LEVEL_COLOR[l.layover.level], bg: C.bg2, size: 14, height: 56 });
         });
@@ -551,22 +668,31 @@ Rules:
         const a = new Alert(); a.title = "Anthropic API key"; a.addSecureTextField("sk-ant-..."); a.addAction("Save"); a.addCancelAction("Cancel");
         if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(KEY_NAME, a.textFieldValue(0).trim());
       });
+      act("🔄 Refresh live status now", "Gate, terminal, delays (FlightAware)", async () => {
+        const r = await refreshLive(true);
+        const a = new Alert(); a.title = r.ok ? "Live status updated" : "Live status failed"; a.message = r.ok ? `${r.calls} flight(s) checked.` : r.reason; a.addAction("OK"); await a.present();
+      });
+      act("📡 Set live-status key", "FlightAware AeroAPI key, stored in Keychain", async () => {
+        const a = new Alert(); a.title = "FlightAware AeroAPI key"; a.message = "Create one at flightaware.com/aeroapi (free Personal tier)."; a.addSecureTextField("AeroAPI key"); a.addAction("Save"); a.addCancelAction("Cancel");
+        if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(AERO_KEY_NAME, a.textFieldValue(0).trim());
+      });
       act("🪟 Preview widgets", "Small · Medium · Large", async () => {
         const a = new Alert(); a.title = "Preview"; ["Small", "Medium", "Large"].forEach((s) => a.addAction(s)); a.addCancelAction("Close");
         const i = await a.presentSheet();
-        if (i === 0) await buildWidget("small").presentSmall();
-        if (i === 1) await buildWidget("medium").presentMedium();
-        if (i === 2) await buildWidget("large").presentLarge();
+        if (i === 0) await (await buildWidget("small")).presentSmall();
+        if (i === 1) await (await buildWidget("medium")).presentMedium();
+        if (i === 2) await (await buildWidget("large")).presentLarge();
       });
       act("🗑 Clear trip", "Delete saved trip data", async () => { if (fm.fileExists(tripPath)) fm.remove(tripPath); });
     };
+    try { await refreshLive(); } catch (e) { /* offline is fine */ }
     render();
     await table.present(true);
   }
 
   // ───────────────────────────── entry ─────────────────────────────
   if (config.runsInWidget) {
-    Script.setWidget(buildWidget(config.widgetFamily));
+    Script.setWidget(await buildWidget(config.widgetFamily));
   } else {
     await runApp();
   }
