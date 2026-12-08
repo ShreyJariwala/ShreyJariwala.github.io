@@ -21,7 +21,7 @@ const LIVE_FILE = "flight-companion-live.json";
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v10"; // bump on every change so you can see which copy is installed
+const VERSION = "v11"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -709,6 +709,17 @@ function fillGaps(base, extra) {
     return [text, color];
   }
 
+  /** Layover as separate columns: duration | place | the one warning worth showing (or none). */
+  function layoverParts(lo) {
+    let tag = null, tagColor = C.orange;
+    if (lo.level === "risk") { tag = "At risk"; tagColor = C.red; }
+    else if (lo.level === "tight") { tag = "Tight"; tagColor = C.red; }
+    else if (lo.terminalChange === true) tag = "Change terminal";
+    else if (lo.level === "short") tag = "Short";
+    const durColor = lo.level === "risk" || lo.level === "tight" ? C.red : lo.level === "short" ? C.orange : C.label;
+    return { dur: fmtDur(lo.minutes), where: `${lo.city}${lo.estimated ? " · est." : ""}`, tag, tagColor, durColor };
+  }
+
   // ───────────────────────────── widgets ─────────────────────────────
   // The widget's colour field is the flight's state: calm dark, boarding green, in-flight blue,
   // delayed orange, at-risk/cancelled pink-red. Same idea as a gallery card, but the colour is data.
@@ -937,15 +948,23 @@ function fillGaps(base, extra) {
       const right = row.addStack();
       right.layoutVertically();
       T(right, done ? "Landed" : gateLabel(l), F.semi(14), done ? C.label3 : gateColor(l), { right: true });
-      if (!done) T(right, detailLine(l).replace("Terminal ", "T").replace("Seat ", ""), F.reg(11), C.label2, { right: true });
+      if (!done) {
+        const term = l.termI.text !== "-" ? `T${l.termI.text}${l.termI.hinted ? " expected" : ""}` : null;
+        T(right, [term, l.seat].filter(Boolean).join(" · "), F.reg(11), C.label2, { right: true });
+      }
       if (!last && l.layover) {
-        const [txt, col] = layoverShort(l.layover);
+        const p = layoverParts(l.layover);
         const lo = parent.addStack();
         lo.size = new Size(0, L);
         lo.centerAlignContent();
         railColumn(lo, null, L, done ? C.label3 : C.sep);
         lo.addSpacer(8);
-        T(lo, txt, F.med(11), done ? C.label3 : col);
+        const dur = lo.addStack();
+        dur.size = new Size(58, 0);
+        T(dur, p.dur, F.semi(12), done ? C.label3 : p.durColor);
+        T(lo, p.where, F.reg(11), done ? C.label3 : C.label2);
+        lo.addSpacer();
+        if (p.tag && !done) T(lo, p.tag, F.semi(11), p.tagColor, { right: true });
       }
     });
   }
@@ -982,7 +1001,7 @@ function fillGaps(base, extra) {
     card.addSpacer(8);
     heroBody(card, h, t, 26, 22, 44);
     w.addSpacer(10);
-    timeline(w, tl, 38, 18);
+    timeline(w, tl, 36, 20);
     w.addSpacer();
     if (h.leg.phase !== "landed" && h.leg.phase !== "cancelled" && h.leg.phase !== "inflight") { keyTimes(w, h.leg, t); w.addSpacer(8); }
     footer(w, tl);
