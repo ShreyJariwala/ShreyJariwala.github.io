@@ -21,7 +21,7 @@ const LIVE_FILE = "flight-companion-live.json";
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v9"; // bump on every change so you can see which copy is installed
+const VERSION = "v10"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -752,8 +752,15 @@ function fillGaps(base, extra) {
     return w;
   }
   function countdown(parent, ms, size, color = C.blue) {
-    const d = parent.addDate(new Date(ms));
-    d.applyTimerStyle();
+    // Live timer only inside the last hour (m:ss). Further out, a timer renders
+    // as an ambiguous, clippable H:MM:SS — show plain "12h 33m" instead.
+    const mins = (ms - Date.now()) / 60000;
+    let d;
+    if (mins >= 60) d = parent.addText(fmtDur(mins));
+    else {
+      d = parent.addDate(new Date(ms));
+      d.applyTimerStyle();
+    }
     d.font = F.rounded(size);
     d.textColor = color;
     d.leftAlignText();
