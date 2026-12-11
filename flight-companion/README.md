@@ -62,6 +62,7 @@ What the parser knows: Air Canada style boarding passes (boarding time, gate, se
 - A connection where the next flight leaves before you land is shown as **Check times**; one where the gate closes before you land is **At risk**.
 - Impossible dates ("30 Feb") are caught at import and you are asked for the date.
 - Wall-clock times that fall in a daylight-saving gap or repeat resolve to a valid instant (the first occurrence) instead of failing.
+- **UTC display**: in the app, Display > Times switches the widget, app and update messages between airport local time (default) and UTC. UTC times are marked `Z` (for example `04:00Z`). Times you type when editing a leg stay airport local, as printed on the pass.
 - Tests: `npm test` (live merge, parser, edge cases, widget smoke test).
 
 ## How it works

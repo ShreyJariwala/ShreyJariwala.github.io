@@ -22,7 +22,7 @@ const PEOPLE_FILE = "flight-companion-people.json"; // [{ name, phone }] for "Se
 const LIVE_MIN_INTERVAL_MIN = 10; // never call the API more often than this per leg
 const MODEL = "claude-sonnet-5-5";
 const GATE_CLOSE_MIN = 15;
-const VERSION = "v16"; // bump on every change so you can see which copy is installed
+const VERSION = "v17"; // bump on every change so you can see which copy is installed
 
 const AIRPORTS = {
   DTW: { city: "Detroit", tz: "America/Detroit", ll: [42.21, -83.35] },
@@ -130,7 +130,12 @@ function closeMinutes(raw, schedDep, fromTz) {
   return GATE_CLOSE_MIN;
 }
 
+// Display zone. null = each airport's local time (as printed on the pass); "UTC" = everything in UTC, marked "Z".
+let DISPLAY_TZ = null;
+function setDisplayTz(tz) { DISPLAY_TZ = tz || null; }
+
 function fmtTime(ms, tz) {
+  if (DISPLAY_TZ) return new Date(ms).toISOString().substr(11, 5) + "Z";
   try {
     return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
   } catch (e) {
@@ -138,6 +143,7 @@ function fmtTime(ms, tz) {
   }
 }
 function fmtDay(ms, tz) {
+  if (DISPLAY_TZ) tz = DISPLAY_TZ;
   try {
     return new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(ms));
   } catch (e) {
@@ -328,7 +334,8 @@ function describeLayover(lo) {
 function updateMessage(tl, kind) {
   const legs = tl.legs || [];
   if (!legs.length) return "";
-  const t = (ms, tz) => fmtTime(ms, tz);
+  const t = (ms, tz) => (DISPLAY_TZ ? fmtTime(ms, tz).replace("Z", " UTC") : fmtTime(ms, tz));
+  const at = (ms, tz, city) => (DISPLAY_TZ ? t(ms, tz) : `${t(ms, tz)} ${city} time`);
   let i = tl.focus;
   if (kind === "landed") {
     legs.forEach((l, k) => { if (l.phase === "landed") i = k; });
@@ -344,7 +351,7 @@ function updateMessage(tl, kind) {
   const l = legs[i], n = legs[i + 1];
   const seat = l.seat ? `, seat ${l.seat}` : "";
   const late = l.delayMin >= 5 ? ` (running ${l.delayMin} min late)` : "";
-  let s = `Seated on ${l.flight}, ${l.fromCity} to ${l.toCity}${seat}. Departs ${t(l.dep, l.fromTz)} ${l.fromCity} time${late}; lands ${l.arriveEstimated ? "about " : ""}${t(l.arr, l.toTz)} ${l.toCity} time.`;
+  let s = `Seated on ${l.flight}, ${l.fromCity} to ${l.toCity}${seat}. Departs ${at(l.dep, l.fromTz, l.fromCity)}${late}; lands ${l.arriveEstimated ? "about " : ""}${at(l.arr, l.toTz, l.toCity)}.`;
   if (n) s += ` Then ${n.flight} to ${n.toCity} at ${t(n.dep, n.fromTz)}.`;
   return s;
 }
@@ -663,6 +670,11 @@ function fillGaps(base, extra, opts = {}) {
   const livePath = fm.joinPath(fm.documentsDirectory(), LIVE_FILE);
   const loadLive = () => { try { return fm.fileExists(livePath) ? JSON.parse(fm.readString(livePath)) : {}; } catch (e) { return {}; } };
   const saveLive = (o) => fm.writeString(livePath, JSON.stringify(o));
+  // Settings (display options). { utc: true } shows every time in UTC.
+  const settingsPath = fm.joinPath(fm.documentsDirectory(), "flight-companion-settings.json");
+  const loadSettings = () => { try { return fm.fileExists(settingsPath) ? JSON.parse(fm.readString(settingsPath)) : {}; } catch (e) { return {}; } };
+  const saveSettings = (o) => fm.writeString(settingsPath, JSON.stringify(o));
+  setDisplayTz(loadSettings().utc ? "UTC" : null);
   // People to message. Stays on this phone (Documents folder), never in the repo.
   const peoplePath = fm.joinPath(fm.documentsDirectory(), PEOPLE_FILE);
   const loadPeople = () => { try { return fm.fileExists(peoplePath) ? JSON.parse(fm.readString(peoplePath)) : []; } catch (e) { return []; } };
@@ -885,6 +897,7 @@ function fillGaps(base, extra, opts = {}) {
     if (err) T(r, `Live update failed · ${err}`, F.reg(10), C.orange);
     else if (l && l.live) { T(r, "● ", F.reg(8), C.green); T(r, `Live · updated ${fmtLocal(l.liveAt)}`, F.reg(10), C.label2); }
     else T(r, "Manual · no live data", F.reg(10), C.label3);
+    if (DISPLAY_TZ) T(r, " · UTC", F.semi(10), C.label2);
     r.addSpacer();
     if (l && l.phase !== "cancelled") {
       // Tapping these opens the app straight to "Update status" / "Send an update" (a widget can't act by itself).
@@ -1308,7 +1321,7 @@ Rules:
     const target = trip.legs.find((x) => x.flight === leg.flight && x.date === leg.date);
     const a = new Alert();
     a.title = `${leg.flight} ${leg.from} → ${leg.to}`;
-    a.message = "A value you change is pinned and beats live data. Blank it to return to live.";
+    a.message = "A value you change is pinned and beats live data. Blank it to return to live. Times here are airport local time, as printed on the pass" + (loadSettings().utc ? " (not UTC)." : ".");
     a.addTextField("Gate", leg.gate || "");
     a.addTextField("Terminal", leg.terminal || "");
     a.addTextField("Seat", target.seat || "");
@@ -1375,7 +1388,8 @@ Rules:
     if (state === "delayed") {
       const d = new Alert();
       d.title = "New departure time";
-      d.message = `Scheduled ${fmtTime(l.schedDep, l.fromTz)} ${l.fromCity} time. Enter the new time (like 23:55) or minutes late (like +45).`;
+      const utc = !!loadSettings().utc;
+      d.message = `Scheduled ${fmtTime(l.schedDep, l.fromTz)}${utc ? " (UTC)" : ` ${l.fromCity} time`}. Enter the new time${utc ? " in UTC" : ""} (like 23:55) or minutes late (like +45).`;
       d.addTextField("23:55 or +45");
       d.addAction("Save");
       d.addCancelAction("Cancel");
@@ -1384,8 +1398,9 @@ Rules:
       const m = v.match(/^\+\s*(\d{1,3})$/), hm = v.match(/^(\d{1,2})[:.]?(\d{2})$/);
       if (m) status.dep = l.schedDep + +m[1] * 60000;
       else if (hm) {
-        let dep = localToUtc(`${raw.date}T${String(hm[1]).padStart(2, "0")}:${hm[2]}`, l.fromTz);
+        let dep = localToUtc(`${raw.date}T${String(hm[1]).padStart(2, "0")}:${hm[2]}`, utc ? "UTC" : l.fromTz);
         if (dep < l.schedDep - 6 * 3600e3) dep += 864e5; // past midnight
+        if (dep > l.schedDep + 30 * 3600e3) dep -= 864e5; // UTC date can run a day ahead of the local one
         status.dep = dep;
       } else { await say("Not understood", "Use a time like 23:55, or minutes late like +45."); return; }
     }
@@ -1537,6 +1552,10 @@ Rules:
       act("Set live-status key", "FlightAware AeroAPI key, stored in Keychain", async () => {
         const a = new Alert(); a.title = "FlightAware AeroAPI key"; a.message = "Create one at flightaware.com/aeroapi."; a.addSecureTextField("AeroAPI key"); a.addAction("Save"); a.addCancelAction("Cancel");
         if ((await a.present()) === 0 && a.textFieldValue(0)) Keychain.set(AERO_KEY_NAME, a.textFieldValue(0).trim());
+      });
+      sectionHeader(table, "Display");
+      act(`Times: ${loadSettings().utc ? "UTC" : "Airport local"}`, loadSettings().utc ? "Every time is in UTC, marked Z. Tap for airport local time" : "As printed on the boarding pass. Tap to show UTC", async () => {
+        const st = loadSettings(); st.utc = !st.utc; saveSettings(st); setDisplayTz(st.utc ? "UTC" : null);
       });
       sectionHeader(table, "Setup");
       act("Set Anthropic API key", "Needed for scanning, stored in Keychain", async () => {

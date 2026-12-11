@@ -101,6 +101,20 @@ test("a manual or live arrival is never replaced by an estimate", () => {
   assert.equal(l.arr, Z("2026-12-11T06:30"));
 });
 
+test("UTC display: times marked Z, messages say UTC, and it switches back", () => {
+  const l = L.prepareLeg({ ...a, arrive: "2026-12-11T06:30" });
+  assert.equal(L.fmtTime(l.dep, l.fromTz), "18:00");
+  L.setDisplayTz("UTC");
+  try {
+    assert.equal(L.fmtTime(l.dep, l.fromTz), "23:00Z");
+    assert.equal(L.fmtTime(Z("2026-12-11T19:00"), "Asia/Kolkata"), "19:00Z");
+    const msg = L.updateMessage(L.buildTimeline({ legs: [{ ...a, arrive: "2026-12-11T06:30" }, b] }, Z("2026-12-10T22:00")), "seated");
+    assert.match(msg, /Departs 23:00 UTC; lands 06:30 UTC\. Then AI1 to Mumbai at 10:00 UTC\./);
+    assert.ok(!/Toronto time/.test(msg));
+  } finally { L.setDisplayTz(null); }
+  assert.equal(L.fmtTime(l.dep, l.fromTz), "18:00");
+});
+
 test("no trip", () => {
   const tl = L.buildTimeline({}, NOW);
   assert.equal(tl.legs.length, 0);
