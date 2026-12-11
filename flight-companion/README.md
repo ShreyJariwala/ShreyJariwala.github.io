@@ -57,6 +57,13 @@ If the model answers with something that isn't JSON, the script ignores it and c
 
 What the parser knows: Air Canada style boarding passes (boarding time, gate, seat, zone, cabin, departure time, operated-by, meal codes), and the standard bag tag layout. Other airlines usually still work because it anchors on labels (`Boarding time`, `Gate`, `Seat`, `Departure time`), and the Claude fallback covers the rest. Arrival times are never printed on passes, so they are estimated from distance and marked `~`.
 
+### Gate close and timing rules
+- Gate close defaults to 15 minutes before departure. If a flight differs, set **Gate closes HH:MM** on that leg (tap the leg in the app), or `gateClose` ("HH:MM", local) / `gateCloseMin` (minutes before departure) in the trip JSON. `gateClose` wins over `gateCloseMin`; implausible values (negative, over 4 hours) are ignored. A delay moves the gate close with the departure.
+- A connection where the next flight leaves before you land is shown as **Check times**; one where the gate closes before you land is **At risk**.
+- Impossible dates ("30 Feb") are caught at import and you are asked for the date.
+- Wall-clock times that fall in a daylight-saving gap or repeat resolve to a valid instant (the first occurrence) instead of failing.
+- Tests: `npm test` (live merge, parser, edge cases, widget smoke test).
+
 ## How it works
 - **Scan** sends your photos to Claude vision with a strict JSON schema (`extractionPrompt()`), then merges the result into the saved trip. Manual edits are never overwritten by empty fields.
 - A bag tag lists legs in reverse (final destination first). The prompt knows this, so a tag alone still yields the whole route.

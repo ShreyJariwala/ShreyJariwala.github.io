@@ -7,6 +7,6 @@ module.exports = function loadLogic() {
   const src = fs.readFileSync(path.join(__dirname, "..", "FlightCompanion.js"), "utf8");
   const cut = src.indexOf(MARKER);
   if (cut < 0) throw new Error("marker not found in FlightCompanion.js");
-  const names = "localToUtc, buildTimeline, mergeTrips, describeLayover, fmtTime, fmtDay, fmtDur, gateInfo, terminalInfo, pickFlight, toLiveEntry, legKey, parseDocumentText, fillGaps, tripNeeds, finalizeTrip, estimateArrival, blockMinutes, updateMessage";
+  const names = "localToUtc, buildTimeline, mergeTrips, describeLayover, fmtTime, fmtDay, fmtDur, gateInfo, terminalInfo, pickFlight, toLiveEntry, legKey, parseDocumentText, fillGaps, tripNeeds, finalizeTrip, estimateArrival, blockMinutes, updateMessage, prepareLeg, closeMinutes, isValidLocal, legNeeds, phaseOf";
   return new Function(`${src.slice(0, cut)}\nreturn { ${names} };`)();
 };
