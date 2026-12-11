@@ -1,0 +1,12 @@
+[
+ {"id":"01-air-canada","today":"2026-12-08","legs":[{"flight":"AC407","date":"2026-12-09","from":"YUL","to":"YYZ","boarding":"08:15","depart":"08:45","gate":"24","seat":"6A"}],"passenger":"TESTER ALEX MARIE"},
+ {"id":"02-united-12h","today":"2026-12-08","legs":[{"flight":"UA1234","date":"2026-12-08","from":"ORD","to":"SFO","boarding":"17:55","depart":"18:25","gate":"C12","seat":"24B","terminal":"1"}],"passenger":"TESTER/ALEX MS"},
+ {"id":"03-british-airways","today":"2026-12-08","legs":[{"flight":"BA117","date":"2026-12-11","from":"LHR","to":"JFK","boarding":"09:25","depart":"10:00","gate":"B36","seat":"23A","terminal":"5"}],"passenger":"TESTER ALEX MS"},
+ {"id":"04-lufthansa","today":"2026-12-08","legs":[{"flight":"LH400","date":"2026-12-08","from":"FRA","to":"JFK","boarding":"10:15","depart":"10:55","gate":"A26","seat":"31K","terminal":"1"}],"passenger":"TESTER ALEX"},
+ {"id":"05-emirates","today":"2026-12-08","legs":[{"flight":"EK202","date":"2026-12-10","from":"DXB","to":"JFK","boarding":"02:20","depart":"03:00","gate":"B14","seat":"45A","terminal":"3"}],"passenger":"TESTER ALEX MR"},
+ {"id":"06-air-india","today":"2026-12-08","legs":[{"flight":"AI144","date":"2026-12-09","from":"DEL","to":"BOM","boarding":"18:35","depart":"19:20","gate":"54","seat":"12C"}],"passenger":"TESTER ALEX MR"},
+ {"id":"07-westjet","today":"2026-12-08","legs":[{"flight":"WS123","date":"2026-12-08","from":"YYC","to":"YVR","boarding":"07:10","depart":"07:40","gate":"52","seat":"14E"}],"passenger":"TESTER ALEX"},
+ {"id":"08-wallet-12h","today":"2026-12-08","legs":[{"flight":"DL30","date":"2026-12-08","from":"ATL","to":"LHR","boarding":"19:55","depart":"20:40","gate":"F12","seat":"34J"}],"passenger":"TESTER ALEX"},
+ {"id":"09-air-canada-two-stacked","today":"2026-12-08","legs":[{"flight":"AC8776","date":"2026-12-07","from":"DTW","to":"YYZ","boarding":"17:55","depart":"18:20","gate":"D24","seat":"17F"},{"flight":"AC858","date":"2026-12-07","from":"YYZ","to":"LHR","boarding":"22:10","depart":"23:00","gate":"E","seat":"40K"}],"passenger":"TESTER ALEX MARIE"},
+ {"id":"10-bag-tag","today":"2026-12-08","legs":[{"flight":"AC8776","date":"2026-12-07","from":null,"to":"YYZ","depart":"18:20"},{"flight":"AC858","date":"2026-12-07","from":"YYZ","to":"LHR","depart":"23:00"},{"flight":"AI128","date":"2026-12-08","from":"LHR","to":"BOM","depart":"13:30"}],"passenger":"TESTER ALEX MAR","pnr":"K7Q2ZD"}
+]

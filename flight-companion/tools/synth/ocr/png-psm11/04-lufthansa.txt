@@ -1,0 +1,35 @@
+Lufthansa Boarding Pass / Bordkarte
+
+TESTER/ALEX
+
+Flight/Flug
+
+Date/Datum
+
+From/Von
+
+To/Nach
+
+LH 400
+
+O08DEC
+
+FRA JFK
+
+Terminal
+
+Gate/Gate
+
+Boarding/Boarding
+
+Seat/Sitz
+
+Departure/Abflug
+
+1
+
+A26
+
+10:15
+
+31K 10:55

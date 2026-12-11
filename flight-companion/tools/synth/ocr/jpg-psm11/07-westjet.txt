@@ -1,0 +1,33 @@
+WESTJET Boarding pass
+
+TESTER ALEX
+
+Flight
+
+Date
+
+From
+
+WS 123
+
+O08DEC
+
+YYC
+
+YVR
+
+CALGARY
+
+VANCOUVER
+
+Gate
+
+Seat
+
+Boarding
+
+Departs
+
+07:10 52
+
+14E 07:40

@@ -1,0 +1,35 @@
+UNITED
+
+TESTER/ALEX MS
+
+FLIGHT
+
+VA 1234
+
+Tue, Dec 8
+
+FROM
+
+ORD
+
+SFO
+
+Chicago
+
+San Francisco
+
+TERMINAL
+
+GATE
+
+SEAT
+
+BOARDING
+
+DEPARTS
+
+1
+
+C12 24B 5:55PM
+
+6:25 PM

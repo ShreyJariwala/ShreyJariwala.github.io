@@ -1,0 +1,11 @@
+DOEMANN JANE ELIZABETH
+ECO STANDARD
+ETKT 0141234567890
+Flight/Vol Date From/De Destination
+AC 858 07DEC YYZ TORONTO LHR LONDON
+Boarding time Gate Seat
+Heure d'embarquement Porte Place
+22:10 E 40K
+Departure time/Heure de depart 23:00
+Remarks/Observations
+SIXF VDOC HNML
