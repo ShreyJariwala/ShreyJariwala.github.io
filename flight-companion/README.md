@@ -43,3 +43,15 @@ Pretends it is that moment and prints phase, gates and layovers.
 - Live gate/terminal/delay feed (AeroDataBox or FlightAware AeroAPI key in Keychain) to auto-update gates.
 - Walking-time estimate per terminal change.
 - Multiple trips.
+
+---
+
+# Train Tracker (Scriptable)
+
+`TrainTracker.js`: live Indian Railways running status as a widget plus an app, same install flow as above.
+
+- Widget **Parameter** = train number, e.g. `12302` (or `12302,0` if it started today; default is yesterday's start, `1`). No parameter uses the train saved in the app.
+- Sizes: small, medium, large, and Lock Screen inline / circular / rectangular. Shows delay, last station, next stop and platform.
+- Data: RapidAPI "IRCTC1" (IRCTC has no official public API). In the app tap **Set RapidAPI key**; it is stored in the iOS Keychain. **Demo mode** needs no key.
+- If a refresh fails, the widget shows the last cached result flagged with the time and the error.
+- Check the logic off-device: `node tools/train-check.js`.
