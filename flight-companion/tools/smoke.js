@@ -54,6 +54,6 @@ const run = new (Object.getPrototypeOf(async function () {}).constructor)(...nam
   G.args = { shortcutParameter: fx('two-passes-one-photo.txt') + '\n---\n' + fx('bag-tag.txt') };
   await run(...names.map((n) => G[n]));
   const saved = JSON.parse(fs.readFileSync(path.join(docs, 'flight-companion-trip.json'), 'utf8'));
-  if (saved.legs.length !== 3 || saved.pnr !== 'ABC123') throw new Error('import did not save the expected trip');
+  if (saved.legs.length !== 3 || saved.pnr !== 'DEMO01') throw new Error('import did not save the expected trip');
   console.log('import'.padEnd(22), log.join(', '), '| saved legs:', saved.legs.map((l) => l.flight + ':' + (l.gate || '-')).join(' '));
 })().catch((e) => { console.error("FAILED:", e); process.exit(1); });

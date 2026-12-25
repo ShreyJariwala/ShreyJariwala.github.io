@@ -70,10 +70,10 @@ test("next flight leaving before you land is a 'conflict', and says so", () => {
   assert.match(L.describeLayover(lo), /^Check times/);
 });
 
-test("estimate from duration, and zero or negative duration falls back to the default", () => {
+test("estimate from duration, and zero or negative duration leaves arrival unknown", () => {
   assert.equal(L.prepareLeg({ ...a, durationMin: 420 }).arr, L.prepareLeg(a).dep + 420 * 60000);
-  assert.equal(L.prepareLeg({ ...a, durationMin: 0 }).arr, L.prepareLeg(a).dep + 120 * 60000);
-  assert.equal(L.prepareLeg({ ...a, durationMin: -30 }).arr, L.prepareLeg(a).dep + 120 * 60000);
+  assert.equal(L.prepareLeg({ ...a, durationMin: 0 }).arr, null);
+  assert.equal(L.prepareLeg({ ...a, durationMin: -30 }).arr, null);
 });
 
 test("India's half-hour offset", () => {
@@ -83,8 +83,9 @@ test("India's half-hour offset", () => {
 test("daylight saving: summer offset, skipped hour, repeated hour", () => {
   assert.equal(L.localToUtc("2026-07-01T18:00", "America/Toronto"), Z("2026-07-01T22:00"));
   const gap = L.localToUtc("2026-03-08T02:30", "America/Toronto"); // this wall-clock time does not exist
-  assert.ok(Number.isFinite(gap) && Math.abs(gap - Z("2026-03-08T07:30")) <= 3600e3);
-  assert.equal(L.localToUtc("2026-11-01T01:30", "America/Toronto"), Z("2026-11-01T05:30")); // happens twice: first one
+  assert.equal(gap, null);
+  assert.ok(L.legNeeds({...a, date:"2026-03-08", depart:"02:30"}).includes("depart"));
+  assert.equal(L.localToUtc("2026-11-01T01:30", "America/Toronto"), null);
 });
 
 test("impossible dates and times are flagged for the import prompt", () => {
@@ -118,4 +119,43 @@ test("UTC display: times marked Z, messages say UTC, and it switches back", () =
 test("no trip", () => {
   const tl = L.buildTimeline({}, NOW);
   assert.equal(tl.legs.length, 0);
+});
+
+test("a saved leg without an arrival does not acquire an arbitrary duration", () => {
+  const l = build();
+  assert.equal(l.arr, null);
+  assert.equal(l.phase, "arrivalUnknown");
+  assert.equal(l.layover.level, "unknown");
+  assert.equal(l.layover.minutes, null);
+  assert.equal(L.describeLayover(l.layover), "Connection time unknown at LHR");
+  const timed = build({durationMin:420});
+  assert.equal(timed.arriveEstimated, true);
+  assert.equal(timed.layover.minutes, 240);
+  assert.equal(timed.layover.toBoarding, null);
+});
+
+test("airport changes require a transfer and never show connection minutes", () => {
+  const lo = build({arrive:"2026-12-11T06:30"}, {from:"FRA"}).layover;
+  assert.equal(lo.level, "transfer");
+  assert.match(L.describeLayover(lo), /Airport transfer required: LHR → FRA/);
+  for (const field of ["minutes","toBoarding","toGateClose"]) assert.equal(lo[field],null);
+});
+
+test("unknown or invalid time zones and dates are never assumed UTC", () => {
+  assert.equal(L.prepareLeg({...a,from:"ZZZ"}).dep, null);
+  assert.equal(L.prepareLeg({...a,fromTz:"Bad/Zone"}).dep, null);
+  assert.equal(L.localToUtc("2026-02-30T18:00","Europe/London"), null);
+  assert.equal(L.fmtTime(null,"Europe/London"), "TBD");
+  assert.equal(build({to:"ZZZ",arrive:"2026-12-11T06:30"}).arr, null);
+});
+
+test("elapsed arrival predictions are not a confirmed landing", () => {
+  const arrive = "2026-12-11T01:00";
+  assert.equal(build({durationMin:120}).phase, "arrivalUnconfirmed");
+  assert.equal(build({arrive}).phase, "arrivalUnconfirmed");
+  const f = {scheduled_out:"2026-12-10T23:00Z", estimated_in:arrive+"Z"};
+  const phase = record => L.buildTimeline({legs:[a]}, NOW,
+    {[L.legKey(a)]:L.toLiveEntry(record,NOW)}).legs[0].phase;
+  assert.equal(phase(f), "arrivalUnconfirmed");
+  assert.equal(phase({...f,actual_in:arrive+"Z"}), "landed");
 });

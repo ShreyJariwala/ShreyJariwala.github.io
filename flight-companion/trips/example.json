@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "passenger": "DOE JANE",
-  "pnr": "ABC123",
-  "ticket": "0141234567890",
+  "passenger": "EXAMPLE ALEX TRAVELLER",
+  "pnr": "DEMO01",
+  "ticket": "0140000000000",
   "frequentFlyer": "Aeroplan",
   "bag": {
-    "tag": "0014 AC 123456",
+    "tag": "0014 AC 000000",
     "to": "BOM",
     "count": 1
   },
   "legs": [
     {
-      "flight": "AC8776",
+      "flight": "AC9001",
       "airline": "Air Canada Express (Jazz)",
       "from": "DTW",
       "to": "YYZ",
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "flight": "AC858",
+      "flight": "AC9002",
       "airline": "Air Canada",
       "from": "YYZ",
       "to": "LHR",
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "flight": "AI128",
+      "flight": "AI9003",
       "airline": "Air India",
       "from": "LHR",
       "to": "BOM",

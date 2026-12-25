@@ -48,7 +48,7 @@ Between steps 3 and 4 above:
 Prompt:
 ```
 Extract the flights from this boarding-pass and bag-tag OCR text into ONE JSON object. Reply with JSON only: no prose, no code fences. Never invent a gate, seat or terminal: use null if the text does not show it.
-{"passenger":"","pnr":"","legs":[{"flight":"AC858","from":"IATA","to":"IATA","date":"YYYY-MM-DD","boarding":"HH:MM or null","depart":"HH:MM","gate":null,"terminal":null,"seat":null}]}
+{"passenger":"","pnr":"","legs":[{"flight":"AC9002","from":"IATA","to":"IATA","date":"YYYY-MM-DD","boarding":"HH:MM or null","depart":"HH:MM","gate":null,"terminal":null,"seat":null}]}
 A lone letter gate like "E" is a pier: keep it as "E". A bag tag lists airports in reverse order.
 OCR text:
 ```
@@ -81,7 +81,7 @@ Once you're seated (or have landed), the app writes the message and opens it add
 2. **Send an update** > *I'm seated* or *I've landed* > pick the person. Or tap **Send update >** at the bottom of the large widget, which opens the same flow.
 3. "Someone else..." opens the normal share sheet, so you can pick any chat.
 
-Example: `Seated on AC858, Toronto to London, seat 40K. Departs 23:00 Toronto time; lands 10:50 London time. Then AI128 to Mumbai at 13:30.`
+Example: `Seated on AC9002, Toronto to London, seat 40K. Departs 23:00 Toronto time; lands 10:50 London time. Then AI9003 to Mumbai at 13:30.`
 
 ### Send update from a Shortcut
 For a message that goes out on its own (for example when you turn on Airplane Mode), build a Shortcut automation: Run Script (Flight Companion) with text `FC:MESSAGE:seated` (or `FC:MESSAGE:landed`), then Send Message with the script's result, with *Ask Before Sending* turned off. Check that action's options on your iOS version; I have not tested this part on a device.
@@ -120,3 +120,9 @@ Current scores (87 fields, 13 flights): 98% on photo-like images with sparse-tex
 ## Roadmap
 - Walking-time estimate per terminal change.
 - Multiple trips.
+
+## Timing checks on iPhone
+
+Use the fictional traveller in `trips/example.json` in a test library. Check the app and Home Screen widgets. A past scheduled arrival should say “Arrival not confirmed” until you mark the flight as landed or a live record confirms it. Use Update status before sharing a landing message. A missing time appears as TBD. An arrival derived from a duration carries an estimate mark. The gate closes 15 minutes before departure unless the pass specifies otherwise.
+
+For a transfer test, change the next departure airport to a different one in a copy of the sample. Check that there is a transfer warning without a connection duration. An import with departure at 02:30 in Toronto on March 8, 2026 should prompt for correction, since that time never occurs.

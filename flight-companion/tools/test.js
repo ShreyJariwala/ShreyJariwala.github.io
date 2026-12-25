@@ -7,11 +7,11 @@ const NOW = Date.parse("2026-12-07T21:30:00Z"); // 16:30 in Toronto/Detroit
 
 // Mock of a FlightAware AeroAPI /flights/{ident} response for the YYZ->LHR leg: gate assigned, 40 min late.
 const resp = { flights: [
-  { ident_iata: "AC858", scheduled_out: "2026-12-08T04:00:00Z", estimated_out: "2026-12-08T04:40:00Z",
+  { ident_iata: "AC9002", scheduled_out: "2026-12-08T04:00:00Z", estimated_out: "2026-12-08T04:40:00Z",
     scheduled_in: "2026-12-08T10:50:00Z", estimated_in: "2026-12-08T11:30:00Z",
     origin: { code_iata: "YYZ" }, destination: { code_iata: "LHR" },
     gate_origin: "E74", terminal_origin: "1", gate_destination: "B38", terminal_destination: "2", baggage_claim: "7", cancelled: false },
-  { ident_iata: "AC858", scheduled_out: "2026-12-06T04:00:00Z", origin: { code_iata: "YYZ" }, destination: { code_iata: "LHR" }, gate_origin: "WRONG-DAY" },
+  { ident_iata: "AC9002", scheduled_out: "2026-12-06T04:00:00Z", origin: { code_iata: "YYZ" }, destination: { code_iata: "LHR" }, gate_origin: "WRONG-DAY" },
 ] };
 const leg = trip.legs[1];
 const f = L.pickFlight(resp, leg);
@@ -44,19 +44,21 @@ assert.strictEqual(wrong.legs[1].live, false, "live data for another day is igno
 assert.strictEqual(L.pickFlight({ flights: [] }, leg), null);
 
 // Update text for iMessage / WhatsApp.
-const seated = L.updateMessage(L.buildTimeline(trip, Date.parse("2026-12-08T03:00:00Z"), live), "seated"); // 22:00 Toronto, AC858 is next
-assert.ok(/^Seated on AC858, Toronto to London/.test(seated), seated);
-assert.ok(seated.includes("running 40 min late") && seated.includes("Then AI128 to Mumbai"), seated);
+const seated = L.updateMessage(L.buildTimeline(trip, Date.parse("2026-12-08T03:00:00Z"), live), "seated"); // 22:00 Toronto, AC9002 is next
+assert.ok(/^Seated on AC9002, Toronto to London/.test(seated), seated);
+assert.ok(seated.includes("running 40 min late") && seated.includes("Then AI9003 to Mumbai"), seated);
 const afterLhr = L.buildTimeline(trip, Date.parse("2026-12-08T13:00:00Z"), {});
-const landed = L.updateMessage(afterLhr, "landed");
-assert.ok(/^Landed in London \(AC858\)\. Next: AI128 to Mumbai, departs /.test(landed), landed);
+assert.equal(L.updateMessage(afterLhr, "landed"), "Arrival not confirmed.");
+const confirmed = { ...live[L.legKey(leg)], confirmed: true };
+const landed = L.updateMessage(L.buildTimeline(trip, Date.parse("2026-12-08T13:00:00Z"), { [L.legKey(leg)]: confirmed }), "landed");
+assert.ok(/^Landed in London \(AC9002\)\. Next: AI9003 to Mumbai, departs /.test(landed), landed);
 assert.strictEqual(L.updateMessage({ legs: [], focus: 0 }, "seated"), "");
 console.log("update messages:", seated, "|", landed);
 
 // fillGaps: parser stays authoritative; a model may fill blanks but not invent flights when addLegs is false.
-const base = { passenger: "", legs: [{ flight: "AC858", date: "2026-12-08", from: "YYZ", to: "LHR", gate: null, seat: "40K", boarding: "22:10", depart: "23:00" }] };
-const model = { passenger: "DOE JANE", legs: [
-  { flight: "AC858", date: "2026-12-08", from: "YYZ", to: "LHR", gate: "E", seat: "99Z" },
+const base = { passenger: "", legs: [{ flight: "AC9002", date: "2026-12-08", from: "YYZ", to: "LHR", gate: null, seat: "40K", boarding: "22:10", depart: "23:00" }] };
+const model = { passenger: "EXAMPLE ALEX TRAVELLER", legs: [
+  { flight: "AC9002", date: "2026-12-08", from: "YYZ", to: "LHR", gate: "E", seat: "99Z" },
   { flight: "XX999", date: "2026-12-08", from: "YYZ", to: "JFK", depart: "10:00" } ] };
 const filled = L.fillGaps(base, model, { addLegs: false });
 assert.strictEqual(filled.legs.length, 1, "model cannot add legs");
@@ -65,8 +67,8 @@ assert.strictEqual(L.fillGaps(base, model).legs.length, 2, "default still adds l
 console.log("fillGaps model guard ok");
 
 // Ground-level updates beat schedule and live data.
-const T0 = Date.parse("2026-12-08T04:03:00Z"); // 23:03 Toronto, 3 min past scheduled AC858 departure
-const withStatus = (status) => ({ ...trip, legs: trip.legs.map((x) => (x.flight === "AC858" ? { ...x, status } : x)) });
+const T0 = Date.parse("2026-12-08T04:03:00Z"); // 23:03 Toronto, 3 min past scheduled AC9002 departure
+const withStatus = (status) => ({ ...trip, legs: trip.legs.map((x) => (x.flight === "AC9002" ? { ...x, status } : x)) });
 let g = L.buildTimeline(trip, T0, {}).legs[1];
 assert.strictEqual(g.phase, "inflight"); assert.strictEqual(g.unconfirmed, true, "past schedule, nothing confirms it");
 g = L.buildTimeline(withStatus({ state: "delayed", at: T0, dep: Date.parse("2026-12-08T04:45:00Z") }), T0, {}).legs[1];

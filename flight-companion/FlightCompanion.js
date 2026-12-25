@@ -73,11 +73,6 @@ const AIRPORTS = {
   CCU: { city: "Kolkata", tz: "Asia/Kolkata", ll: [22.65, 88.45] },
   GOI: { city: "Goa", tz: "Asia/Kolkata", ll: [15.38, 73.83] },
 };
-// Fixed offsets (minutes), used only if Intl time zone support is missing.
-const STD_OFFSET = {
-  "America/Detroit": -300, "America/Toronto": -300, "America/New_York": -300, "America/Chicago": -360, "America/Denver": -420, "America/Edmonton": -420, "America/Los_Angeles": -480, "America/Vancouver": -480, "Europe/Paris": 60, "Europe/Berlin": 60, "Asia/Dubai": 240,
-  "Europe/London": 0, "Asia/Kolkata": 330,
-};
 // Typical terminals. Shown with "~" and never trusted over what the pass says.
 const TERMINAL_HINTS = { LHR: { AC: "2", AI: "2" }, YYZ: { AC: "1" } };
 
@@ -93,18 +88,21 @@ function tzOffsetMin(utcMs, tz) {
     const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
     return Math.round((asUtc - utcMs) / 60000);
   } catch (e) {
-    return STD_OFFSET[tz] ?? 0;
+    return NaN;
   }
 }
 
 /** "2026-12-07T18:20" wall-clock time in `tz` -> UTC epoch ms. */
 function localToUtc(iso, tz) {
-  const [d, t] = iso.split("T");
-  const [y, m, da] = d.split("-").map(Number);
-  const [h, mi] = t.split(":").map(Number);
-  const guess = Date.UTC(y, m - 1, da, h, mi);
-  const off1 = tzOffsetMin(guess - tzOffsetMin(guess, tz) * 60000, tz);
-  return guess - off1 * 60000;
+  if (!tz || !isValidLocal(iso)) return null;
+  // Try offsets on both sides of a clock change. A skipped hour gives
+  // no match, and a repeated hour needs clarification from the traveller.
+  const wall = Date.parse(iso + ":00Z");
+  const offsets = new Set([-864e5, 864e5].map(diff => tzOffsetMin(wall + diff, tz)));
+  const matches = [...offsets].filter(Number.isFinite)
+    .map(offset => wall - offset * 60000)
+    .filter(ms => utcToLocalIso(ms, tz) === iso);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /** Real calendar date and clock time? ("2026-02-30T18:00" is not.) */
@@ -121,8 +119,8 @@ function isValidLocal(iso) {
 function closeMinutes(raw, schedDep, fromTz) {
   if (/^\d{1,2}:\d{2}$/.test(String(raw.gateClose || "")) && Number.isFinite(schedDep)) {
     let t = localToUtc(`${raw.date}T${String(raw.gateClose).padStart(5, "0")}`, fromTz);
-    if (t > schedDep) t -= 864e5;
-    const m = Math.round((schedDep - t) / 60000);
+    if (t != null && t > schedDep) t -= 864e5;
+    const m = t == null ? NaN : Math.round((schedDep - t) / 60000);
     if (m >= 0 && m <= 240) return m;
   }
   const n = raw.gateCloseMin;
@@ -135,19 +133,21 @@ let DISPLAY_TZ = null;
 function setDisplayTz(tz) { DISPLAY_TZ = tz || null; }
 
 function fmtTime(ms, tz) {
+  if (!Number.isFinite(ms) || (!tz && !DISPLAY_TZ)) return "TBD";
   if (DISPLAY_TZ) return new Date(ms).toISOString().substr(11, 5) + "Z";
   try {
     return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
   } catch (e) {
-    return new Date(ms).toISOString().substr(11, 5);
+    return "TBD";
   }
 }
 function fmtDay(ms, tz) {
+  if (!Number.isFinite(ms) || (!tz && !DISPLAY_TZ)) return "TBD";
   if (DISPLAY_TZ) tz = DISPLAY_TZ;
   try {
     return new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(ms));
   } catch (e) {
-    return new Date(ms).toISOString().substr(0, 10);
+    return "TBD";
   }
 }
 function fmtDur(min) {
@@ -172,19 +172,23 @@ function terminalInfo(leg) {
 
 function phaseOf(l, now) {
   if (l.cancelled) return "cancelled";
-  if (now >= l.arr) return "landed";
+  if (l.dep == null) return "timeUnknown";
+  if (l.confirmed) return "landed";
+  if (l.arr != null && now >= l.arr) return "arrivalUnconfirmed";
+  if (now >= l.dep && l.arr == null) return "arrivalUnknown";
   if (now >= l.dep) return "inflight";
   if (now >= l.gateClose) return "closed";
-  if (now >= l.brd) return "boarding";
+  if (l.brd != null && now >= l.brd) return "boarding";
   return "upcoming";
 }
 
 const legKey = (l) => `${l.flight}|${l.date}`;
-const schedDepUtc = (raw) => localToUtc(`${raw.date}T${raw.depart}`, raw.fromTz || (AIRPORTS[raw.from] || {}).tz || "UTC");
+const schedDepUtc = (raw) => localToUtc(`${raw.date}T${raw.depart}`, raw.fromTz || (AIRPORTS[raw.from] || {}).tz || null);
 
 /** Pick the AeroAPI flight record that matches this leg (right route, scheduled within 36h). */
 function pickFlight(resp, raw) {
   const want = schedDepUtc(raw);
+  if (want == null) return null;
   const near = (f) => Math.abs(Date.parse(f.scheduled_out) - want);
   const ok = ((resp && resp.flights) || []).filter(
     (f) =>
@@ -205,6 +209,8 @@ function toLiveEntry(f, now) {
     baggage: f.baggage_claim || null,
     dep: ms(f.actual_out) || ms(f.estimated_out) || ms(f.scheduled_out),
     arr: ms(f.actual_in) || ms(f.estimated_in) || ms(f.scheduled_in),
+    confirmed: Number.isFinite(ms(f.actual_in)) || Number.isFinite(ms(f.actual_on)),
+    estimated: !f.actual_in && !!f.estimated_in,
     cancelled: !!f.cancelled, status: f.status || null, fetchedAt: now,
   };
 }
@@ -212,44 +218,46 @@ function toLiveEntry(f, now) {
 function prepareLeg(raw, lv) {
   const a = AIRPORTS[raw.from] || {};
   const b = AIRPORTS[raw.to] || {};
-  const fromTz = raw.fromTz || a.tz || "UTC";
-  const toTz = raw.toTz || b.tz || "UTC";
+  const fromTz = raw.fromTz || a.tz || null;
+  const toTz = raw.toTz || b.tz || null;
   const schedDep = localToUtc(`${raw.date}T${raw.depart}`, fromTz);
   let dep = schedDep;
-  let brd = raw.boarding ? localToUtc(`${raw.date}T${raw.boarding}`, fromTz) : dep - 45 * 60000;
-  if (brd > dep) brd -= 864e5;
-  let arr = raw.arrive ? localToUtc(raw.arrive, toTz) : dep + (raw.durationMin > 0 ? raw.durationMin : 120) * 60000;
+  let brd = dep == null ? null : raw.boarding ? localToUtc(`${raw.date}T${raw.boarding}`, fromTz) : dep - 45 * 60000;
+  if (brd != null && brd > dep) brd -= 864e5;
+  const duration = Number(raw.durationMin);
+  let arr = raw.arrive ? localToUtc(raw.arrive, toTz)
+    : dep != null && Number.isFinite(duration) && duration > 0 ? dep + duration * 60000 : null;
 
   // Live data layers on top. Ignore it if it clearly describes another day's flight.
-  const live = lv && lv.dep && Math.abs(lv.dep - schedDep) < 36 * 3600e3 ? lv : null;
+  const live = schedDep != null && lv && lv.dep && Math.abs(lv.dep - schedDep) < 36 * 3600e3 ? lv : null;
   const delayMin = live ? Math.round((live.dep - schedDep) / 60000) : 0;
-  let arriveEstimated = raw.arriveEstimated;
+  let arriveEstimated = arr != null && (!raw.arrive || !!raw.arriveEstimated);
   if (live) {
     dep = live.dep;
-    brd += Math.max(0, delayMin) * 60000; // boarding slides with a delay, never earlier
-    if (live.arr) { arr = live.arr; arriveEstimated = false; }
+    if (brd != null) brd += Math.max(0, delayMin) * 60000; // boarding slides with a delay, never earlier
+    if (live.arr) { arr = live.arr; arriveEstimated = !!live.estimated; }
   }
   // Ground-level update you entered (raw.status) beats live and schedule.
   // delayed: new expected departure. airborne: actual departure. landed: actual arrival.
   const st = raw.status && raw.status.state ? raw.status : null;
-  if (st && (st.state === "delayed" || st.state === "airborne") && (st.state === "airborne" ? st.at : st.dep)) {
+  if (dep != null && st && (st.state === "delayed" || st.state === "airborne") && (st.state === "airborne" ? st.at : st.dep)) {
     const newDep = st.state === "airborne" ? st.at : st.dep;
     const shift = newDep - dep;
     dep = newDep;
-    brd = Math.max(brd, brd + shift);
-    if (!(live && live.arr)) arr += shift;
+    if (brd != null) brd = Math.max(brd, brd + shift);
+    if (arr != null && !(live && live.arr)) arr += shift;
   }
-  if (st && st.state === "landed" && st.at) arr = st.at;
+  if (st && st.state === "landed" && st.at) { arr = st.at; arriveEstimated = false; }
   // Manual edits (pinned) beat live. Otherwise live beats what was printed on the pass.
   const gate = !raw.pinGate && live && live.gate ? live.gate : raw.gate;
   const terminal = !raw.pinTerminal && live && live.terminal ? live.terminal : raw.terminal;
   const eff = { ...raw, gate, terminal };
   const closeMin = closeMinutes(raw, schedDep, fromTz); // follows delays, since it is relative to departure
   return {
-    ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, closeMin, gateClose: dep - closeMin * 60000, delayMin: st ? Math.round((dep - schedDep) / 60000) : delayMin, manual: st,
+    ...eff, fromTz, toTz, dep, brd, arr, arriveEstimated, schedDep, closeMin, confirmed: !!(live && live.confirmed), gateClose: dep == null ? null : dep - closeMin * 60000, delayMin: st ? Math.round((dep - schedDep) / 60000) : delayMin, manual: st,
     fromCity: a.city || raw.fromCity || raw.from, toCity: b.city || raw.toCity || raw.to,
     gateI: gateInfo(eff), termI: terminalInfo(eff), airlineCode: airlineOf(raw.flight),
-    boardingKnown: !!raw.boarding,
+    boardingKnown: !!raw.boarding && brd != null,
     live: !!live, liveAt: live ? live.fetchedAt : null, cancelled: !!(live && live.cancelled),
     gateLive: !!(live && live.gate && !raw.pinGate), arrGate: live ? live.arrGate : null,
     arrTerminal: (live && live.arrTerminal) || raw.arrTerminal || null, baggage: live ? live.baggage : null,
@@ -263,15 +271,17 @@ function phaseWithStatus(l, now) {
   if (!st || base === "cancelled") return base;
   if (st.state === "cancelled") return "cancelled";
   if (st.state === "landed") return "landed";
-  if (st.state === "airborne") return now >= l.arr ? "landed" : "inflight";
-  const ground = base === "inflight" || base === "landed" ? "closed" : base;
+  if (base === "timeUnknown") return base;
+  if (st.state === "airborne") return base === "arrivalUnconfirmed" || base === "landed" ? base : l.arr == null ? "arrivalUnknown" : "inflight";
+  const ground = ["arrivalUnconfirmed","arrivalUnknown","inflight","landed"].includes(base) ? "closed" : base;
   if (st.state === "doors") return "closed";
   if (st.state === "boarding" && ground === "upcoming") return "boarding";
   return ground;
 }
 
 function buildTimeline(trip, now = Date.now(), live = {}) {
-  const legs = (trip.legs || []).map((r) => prepareLeg(r, (live || {})[legKey(r)])).sort((x, y) => x.dep - y.dep);
+  const legs = (trip.legs || []).map((r) => prepareLeg(r, (live || {})[legKey(r)]));
+  if (legs.every(l => l.dep != null)) legs.sort((x, y) => x.dep - y.dep);
   legs.forEach((l) => {
     l.phase = phaseWithStatus(l, now);
     // Past its scheduled time with nothing from live data or you: don't claim it left.
@@ -280,12 +290,18 @@ function buildTimeline(trip, now = Date.now(), live = {}) {
   legs.forEach((l, i) => {
     const n = legs[i + 1];
     if (!n) return;
+    const transfer = l.to && n.from && l.to !== n.from;
+    if (transfer || !l.to || !n.from || l.arr == null || n.dep == null) {
+      l.layover = { level: transfer ? "transfer" : "unknown", airport: l.to, onward: n.from,
+        next: n.flight, minutes: null, toBoarding: null, toGateClose: null };
+      return;
+    }
     const minutes = Math.round((n.dep - l.arr) / 60000);
     const arrTerm = l.arrTerminal || (TERMINAL_HINTS[l.to] || {})[l.airlineCode] || null;
     const depTerm = n.terminal || (TERMINAL_HINTS[n.from] || {})[n.airlineCode] || null;
     l.layover = {
       airport: l.to, city: l.toCity, minutes,
-      toBoarding: Math.round((n.brd - l.arr) / 60000),
+      toBoarding: !n.boardingKnown ? null : Math.round((n.brd - l.arr) / 60000),
       toGateClose: Math.round((n.gateClose - l.arr) / 60000),
       closeMin: n.closeMin,
       level: minutes < 0 ? "conflict" : n.gateClose < l.arr ? "risk" : minutes < 60 ? "tight" : minutes < 120 ? "short" : "ok",
@@ -295,7 +311,8 @@ function buildTimeline(trip, now = Date.now(), live = {}) {
       next: n.flight,
     };
   });
-  let focus = legs.findIndex((l) => l.phase !== "landed");
+  let focus = legs.findIndex(l => l.phase !== "landed" && l.phase !== "arrivalUnconfirmed");
+  if (focus < 0) legs.forEach((l, i) => { if (l.phase === "arrivalUnconfirmed") focus = i; });
   if (focus < 0) focus = legs.length - 1;
   return { legs, focus };
 }
@@ -317,6 +334,8 @@ function mergeTrips(oldTrip, incoming) {
 }
 
 function describeLayover(lo) {
+  if (lo.level === "transfer") return `Airport transfer required: ${lo.airport} → ${lo.onward}`;
+  if (lo.level === "unknown") return `Connection time unknown at ${lo.airport}`;
   if (lo.level === "conflict") return `Check times: ${lo.next} departs before you land at ${lo.airport}`;
   const tag = lo.level === "risk" ? "AT RISK: gate closes before you land" : lo.level === "tight" ? "TIGHT" : lo.level === "short" ? "Short" : "Comfortable";
   const bits = [`${lo.estimated ? "~" : ""}${fmtDur(lo.minutes)} at ${lo.airport}`, tag];
@@ -338,7 +357,9 @@ function updateMessage(tl, kind) {
   const at = (ms, tz, city) => (DISPLAY_TZ ? t(ms, tz) : `${t(ms, tz)} ${city} time`);
   let i = tl.focus;
   if (kind === "landed") {
+    i = -1;
     legs.forEach((l, k) => { if (l.phase === "landed") i = k; });
+    if (i < 0) return "Arrival not confirmed.";
     const l = legs[i], n = legs[i + 1];
     let s = `Landed in ${l.toCity} (${l.flight}).`;
     if (n) {
@@ -408,11 +429,13 @@ function blockMinutes(from, to) {
 }
 
 function estimateArrival(leg) {
-  if (leg.arrive || !leg.from || !leg.to || !leg.date || !leg.depart) return;
+  if (leg.arrive || leg.durationMin > 0 || !leg.from || !leg.to || !leg.date || !leg.depart) return;
   const m = blockMinutes(leg.from, leg.to);
   const ftz = leg.fromTz || (AIRPORTS[leg.from] || {}).tz, ttz = leg.toTz || (AIRPORTS[leg.to] || {}).tz;
   if (m == null || !ftz || !ttz) return;
-  leg.arrive = utcToLocalIso(localToUtc(`${leg.date}T${leg.depart}`, ftz) + m * 60000, ttz);
+  const dep = localToUtc(`${leg.date}T${leg.depart}`, ftz);
+  if (dep == null || !Number.isFinite(tzOffsetMin(dep, ttz))) return;
+  leg.arrive = utcToLocalIso(dep + m * 60000, ttz);
   leg.arriveEstimated = true;
 }
 
@@ -422,6 +445,9 @@ function legNeeds(l) {
   if (l.date && l.depart && !n.includes("date") && !isValidLocal(`${l.date}T${l.depart}`)) n.push("date");
   if (l.from && !AIRPORTS[l.from] && !l.fromTz) n.push("fromTz");
   if (l.to && !AIRPORTS[l.to] && !l.toTz) n.push("toTz");
+  if (l.fromTz && !Number.isFinite(tzOffsetMin(Date.now(), l.fromTz))) n.push("fromTz");
+  if (l.toTz && !Number.isFinite(tzOffsetMin(Date.now(), l.toTz))) n.push("toTz");
+  if (!n.length && schedDepUtc(l) == null) n.push("depart");
   return n;
 }
 const tripNeeds = (trip) => (trip.legs || []).flatMap((l) => legNeeds(l).map((field) => ({ flight: l.flight, field })));
@@ -691,7 +717,7 @@ function fillGaps(base, extra, opts = {}) {
     const live = loadLive();
     const now = Date.now();
     const tl = buildTimeline(trip, now, live);
-    const targets = tl.legs.slice(tl.focus, tl.focus + 2).filter((l) => l.phase !== "landed" && now > schedDepUtc(l) - 30 * 3600e3);
+    const targets = tl.legs.slice(tl.focus, tl.focus + 2).filter((l) => l.phase !== "landed" && l.schedDep != null && now > schedDepUtc(l) - 30 * 3600e3);
     let calls = 0;
     live.__meta = live.__meta || {};
     for (const l of targets) {
@@ -770,7 +796,9 @@ function fillGaps(base, extra, opts = {}) {
   const detailLine = (l) => [l.termI.text !== "-" ? `Terminal ${l.termI.hinted ? "~" : ""}${l.termI.text}` : null, l.seat ? `Seat ${l.seat}` : null].filter(Boolean).join(" · ");
 
   /** The single exception worth a colour, or null when all is normal. */
+  const warnings = { timeUnknown: "Departure time unknown", arrivalUnknown: "Arrival time unknown", arrivalUnconfirmed: "Arrival not confirmed" };
   function statusNote(l) {
+    if (warnings[l.phase]) return [warnings[l.phase], C.orange];
     if (l.phase === "cancelled") return ["Cancelled", C.red];
     if (l.phase === "closed") return l.manual && l.manual.state === "doors" ? ["Doors closed", C.orange] : l.dep <= Date.now() ? ["On the ground", C.orange] : ["Gate closing", C.red];
     if (l.phase === "boarding") return ["Boarding", C.green];
@@ -792,8 +820,9 @@ function fillGaps(base, extra, opts = {}) {
     const prev = tl.legs[tl.focus - 1];
     const eyebrow = prev && prev.phase === "landed" ? `${prev.toCity} connection` : l.flight;
     const base = { leg: l, eyebrow };
+    if (warnings[l.phase]) return { ...base, label: "Check flight", ms: null, summary: warnings[l.phase] };
     if (l.phase === "cancelled") return { ...base, label: "Cancelled", ms: null, summary: "Cancelled. See the airline now" };
-    if (l.phase === "inflight") return { ...base, label: "Lands in", ms: l.arr, summary: `Lands ${fmtTime(l.arr, l.toTz)} in ${l.toCity}` };
+    if (l.phase === "inflight") return { ...base, label: l.arriveEstimated ? "Estimated arrival in" : "Lands in", ms: l.arr, summary: `${l.arriveEstimated ? "Estimated arrival" : "Lands"} ${fmtTime(l.arr, l.toTz)} in ${l.toCity}` };
     if (l.phase === "closed" && l.dep <= now) return { ...base, label: "Waiting to depart", ms: null, summary: `On the ground · was due ${fmtTime(l.dep, l.fromTz)}` };
     if (l.phase === "closed") return { ...base, label: "Departs in", ms: l.dep, summary: "Gate closing" };
     if (l.phase === "boarding") return { ...base, label: "Gate closes in", ms: l.gateClose, summary: `Boarding now · Gate ${l.gateI.text}` };
@@ -805,6 +834,7 @@ function fillGaps(base, extra, opts = {}) {
 
   /** One short line for the gap between two flights. */
   function layoverShort(lo) {
+    if (lo.minutes == null) return [describeLayover(lo), C.orange];
     let text = `${lo.estimated ? "~" : ""}${fmtDur(lo.minutes)} in ${lo.city}`;
     let color = LEVEL_COLOR[lo.level];
     if (lo.level === "conflict") text = `Check times · ${lo.next} departs before you land`;
@@ -816,6 +846,7 @@ function fillGaps(base, extra, opts = {}) {
 
   /** Layover as separate columns: duration | place | the one warning worth showing (or none). */
   function layoverParts(lo, showEst) {
+    if (lo.minutes == null) return { dur: "–", where: lo.airport, tag: lo.level === "transfer" ? "Transfer to " + lo.onward : "Time unknown", tagColor: C.orange, durColor: C.label };
     let tag = null, tagColor = C.orange;
     if (lo.level === "conflict") { tag = "Check times"; tagColor = C.red; }
     else if (lo.level === "risk") { tag = "At risk"; tagColor = C.red; }
@@ -1061,7 +1092,7 @@ function fillGaps(base, extra, opts = {}) {
       row.addSpacer();
       const right = row.addStack();
       right.layoutVertically();
-      T(right, done ? "Landed" : gateLabel(l), F.semi(14), done ? C.label3 : gateColor(l), { right: true });
+      T(right, done ? "Landed" : warnings[l.phase] || gateLabel(l), F.semi(14), done ? C.label3 : gateColor(l), { right: true });
       if (!done) {
         const term = l.termI.text !== "-" ? `T${l.termI.text}${l.termI.hinted ? " expected" : ""}` : null;
         T(right, [term, l.seat].filter(Boolean).join(" · "), F.reg(11), C.label2, { right: true });
@@ -1121,7 +1152,7 @@ function fillGaps(base, extra, opts = {}) {
     w.addSpacer(10);
     timeline(w, tl, 34, 22);
     w.addSpacer();
-    if (h.leg.phase !== "landed" && h.leg.phase !== "cancelled" && h.leg.phase !== "inflight") { keyTimes(w, h.leg, t); w.addSpacer(8); }
+    if (!warnings[h.leg.phase] && h.leg.phase !== "landed" && h.leg.phase !== "cancelled" && h.leg.phase !== "inflight") { keyTimes(w, h.leg, t); w.addSpacer(8); }
     footer(w, tl);
     return w;
   }
@@ -1134,7 +1165,9 @@ function fillGaps(base, extra, opts = {}) {
     if (h.none) { w.addText("No trip"); return w; }
     const l = h.leg;
     const add = (s, size, bold) => { const t = w.addText(s); t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size); t.lineLimit = 1; t.minimumScaleFactor = 0.7; return t; };
-    if (family === "accessoryInline") add(`${l.flight} · Gate ${gateText(l)} · ${fmtTime(l.brd, l.fromTz)}`, 12);
+    if (warnings[l.phase] && family === "accessoryInline") add(l.flight + " · " + warnings[l.phase], 12);
+    else if (warnings[l.phase] && family === "accessoryCircular") { add(l.flight, 8, true); add("Check", 12, true); }
+    else if (family === "accessoryInline") add(`${l.flight} · Gate ${gateText(l)} · ${fmtTime(l.brd, l.fromTz)}`, 12);
     else if (family === "accessoryCircular") { add("GATE", 8, true); add(gateText(l), 20, true); }
     else {
       add(`${l.flight}  ${l.from} → ${l.to}`, 13, true);
@@ -1150,7 +1183,7 @@ function fillGaps(base, extra, opts = {}) {
     const l = base.legs[base.focus];
     const lk = legKey(l);
     const sd = l.schedDep, M = 60000;
-    const entry = (delay, extra = {}) => ({ gate: "E74", terminal: l.terminal || null, dep: sd + delay * M, arr: l.arr + delay * M, fetchedAt: Date.now(), ...extra });
+    const entry = (delay, extra = {}) => ({ gate: "E74", terminal: l.terminal || null, dep: sd + delay * M, arr: l.arr == null ? null : l.arr + delay * M, fetchedAt: Date.now(), ...extra });
     if (state === "boarding") return { now: l.brd + 5 * M, live: { [lk]: entry(0) } };
     if (state === "inflight") return { now: sd + 90 * M, live: { [lk]: entry(0) } };
     if (state === "delayed") return { now: l.brd - 70 * M, live: { [lk]: entry(40) } };
@@ -1186,7 +1219,7 @@ function fillGaps(base, extra, opts = {}) {
 Schema:
 {"version":1,"passenger":"","pnr":"","ticket":"","frequentFlyer":null,
  "bag":{"tag":"","to":"IATA final destination","count":1} or null,
- "legs":[{"flight":"AC858","airline":"","from":"IATA","to":"IATA","fromTz":"IANA tz","toTz":"IANA tz",
+ "legs":[{"flight":"AC9002","airline":"","from":"IATA","to":"IATA","fromTz":"IANA tz","toTz":"IANA tz",
    "date":"YYYY-MM-DD departure date (local)","boarding":"HH:MM or null","depart":"HH:MM local",
    "arrive":"YYYY-MM-DDTHH:MM local at destination, or null","arriveEstimated":true,
    "gate":null,"terminal":null,"seat":null,"zone":null,"cabin":null,"gateClose":null,"gateCloseMin":null,"notes":[]}]}
@@ -1297,7 +1330,8 @@ Rules:
     for (const n of tripNeeds(trip)) {
       const leg = trip.legs.find((l) => l.flight === n.flight);
       const a = new Alert();
-      a.title = `${n.flight}: missing ${NEED_LABEL[n.field]}`;
+      a.title = `${n.flight}: check ${NEED_LABEL[n.field]}`;
+      if (n.field === "depart" && leg.depart) a.message = "This local time may be skipped or repeated by a clock change. Check the departure time and zone.";
       a.addTextField(NEED_HINT[n.field], "");
       a.addAction("OK");
       a.addCancelAction("Skip");
@@ -1396,9 +1430,11 @@ Rules:
       if ((await d.present()) === -1) return;
       const v = d.textFieldValue(0).trim();
       const m = v.match(/^\+\s*(\d{1,3})$/), hm = v.match(/^(\d{1,2})[:.]?(\d{2})$/);
+      if (l.schedDep == null) return say("Check departure", "Correct the airport time zone and departure first.");
       if (m) status.dep = l.schedDep + +m[1] * 60000;
       else if (hm) {
         let dep = localToUtc(`${raw.date}T${String(hm[1]).padStart(2, "0")}:${hm[2]}`, utc ? "UTC" : l.fromTz);
+        if (dep == null) return say("Check departure", "That local time is invalid or ambiguous. Check the clocks at the airport.");
         if (dep < l.schedDep - 6 * 3600e3) dep += 864e5; // past midnight
         if (dep > l.schedDep + 30 * 3600e3) dep -= 864e5; // UTC date can run a day ahead of the local one
         status.dep = dep;
@@ -1468,6 +1504,7 @@ Rules:
       kind = ki === 0 ? "seated" : "landed";
     }
     const text = updateMessage(buildTimeline(trip, Date.now(), loadLive()), kind);
+    if (text === "Arrival not confirmed.") return say(text, "Mark your flight as landed under Update status first.");
     const people = loadPeople();
     const a = new Alert();
     a.title = "Send to";
@@ -1528,7 +1565,7 @@ Rules:
           addRow(table, [{ title: `Departs ${fmtTime(l.dep, l.fromTz)} · Arrives ${arrive}`, tf: F.reg(13), color: C.label2 }], { height: 32, onSelect: edit });
           if (l.layover) {
             const [txt, color] = layoverShort(l.layover);
-            addRow(table, [{ title: `${txt}${l.layover.bagsThrough ? " · bags through" : ""}`, tf: F.med(13), color: done ? C.label3 : color, sub: `Gate closes ${l.layover.closeMin} min before ${l.layover.next} departs`, sf: F.reg(11), subColor: C.label3 }], { height: 52 });
+            addRow(table, [{ title: `${txt}${l.layover.bagsThrough ? " · bags through" : ""}`, tf: F.med(13), color: done ? C.label3 : color, sub: l.layover.minutes == null ? "" : `Gate closes ${l.layover.closeMin} min before ${l.layover.next} departs`, sf: F.reg(11), subColor: C.label3 }], { height: 52 });
           }
           spacerRow(table, 6);
         });

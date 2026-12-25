@@ -1,12 +1,12 @@
-DOEMANN JANE ELIZABETH
+EXAMPLE ALEX TRAVELLER
 ECO STANDARD
-ETKT 0141234567890
+ETKT 0140000000000
 Frequent flyer/Voyageur assidu
 Aeropian
 Flight/Vol
 Date
 From / De
-AC 8776 07DEC
+AC 9001 07DEC
 DTW DETROIT
 Destination
 YYZ TORONTO
@@ -19,7 +19,7 @@ Boarding Pass Carte d'accés à bord
 Cabin
 Cabine Y
 Zone 4
-Voit AC8776
+Voit AC9001
 Seat
 Place
 WINDOW HUBLOT
