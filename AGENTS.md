@@ -1,5 +1,12 @@
 # Agent instructions
 
+## Site plan
+
+The agreed plan for the next version of the site is in
+[`docs/plan/README.md`](./docs/plan/README.md). Read it before changing the
+homepage, projects, tools, contact or résumé pages. Work through the parts in
+order, and don't guess the values it lists as needed from the owner.
+
 ## Workflow diagrams
 
 This repo replaces manually drawing process/workflow/integration diagrams in
