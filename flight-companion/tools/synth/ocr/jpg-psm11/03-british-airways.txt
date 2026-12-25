@@ -1,0 +1,37 @@
+BRITISH AIRWAYS BOARDING PASS
+
+MS ALEX TESTER
+
+From
+
+Flight
+
+Date
+
+LHR
+
+JFK
+
+BA 0117
+
+11 DEC 2026
+
+New York JFK
+
+London Heathrow
+
+Terminal
+
+Gate
+
+Seat
+
+Boarding time
+
+Departs
+
+5
+
+B36 23A 09:25 10:00
+
+Gate closes 20 minutes before departure

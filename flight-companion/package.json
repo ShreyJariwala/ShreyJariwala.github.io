@@ -1,1 +1,7 @@
-{ "type": "commonjs", "private": true }
+{
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "test": "node tools/test.js && node tools/parse-test.js && node --test tools/edge.test.js && node tools/smoke.js > /dev/null"
+  }
+}

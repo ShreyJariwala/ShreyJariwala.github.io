@@ -1,0 +1,61 @@
+TESTER ALEX MARTE
+
+ECO FLEX
+
+ETKT 0141234500001
+
+Frequent flyer/Voyageur assidu
+
+Aeroplan
+
+Flight/Vol
+
+Date
+
+From/De
+
+Destination
+
+AC 0407
+
+O9DEC
+
+YUL MONTREAL
+
+YYZ TORONTO
+
+Boarding time
+
+08:15
+
+24
+
+Seat
+
+6A
+
+Heure d'embarquement
+
+Porte
+
+Place
+
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+
+Departure time/Heure de depart
+
+08:45
+
+Cabin Cabine
+
+v
+
+Zone 3
+
+Seat Place 6A
+
+Remarks/Observations SIXF
+
+Flight Vol AC0407
+
+Boarding Pass | Carte d'acces a bord

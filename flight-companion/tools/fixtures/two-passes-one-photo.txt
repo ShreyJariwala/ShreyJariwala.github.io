@@ -1,0 +1,59 @@
+DOEMANN JANE ELIZABETH
+ECO STANDARD
+ETKT 0141234567890
+Frequent flyer/Voyageur assidu
+Aeroplan
+Cabin
+Cabine
+Y
+Zone 4
+Flight
+Vol
+AC8776
+Flight/Vol Date From/De Destination
+AC 8776 07DEC DTW DETROIT YYZ TORONTO
+OPER BY/EXPL PAR:AIR CANADA EXPRESS - JAZZ
+Boarding time
+Heure d'embarquement
+17:55
+Gate
+Porte
+D24
+Seat
+Place
+17F
+17F
+Remarks/Observations
+SIXF VDOC
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+Departure time/Heure de depart 18:20
+Boarding Pass | Carte d'acces a bord
+DOEMANN JANE ELIZABETH
+ECO STANDARD
+ETKT 0141234567890
+Frequent flyer/Voyageur assidu
+Aeroplan
+Cabin
+Cabine
+Y
+Zone 4
+Flight
+Vol
+AC858
+Flight/Vol Date From/De Destination
+AC 858 07DEC YYZ TORONTO LHR LONDON
+Boarding time
+Heure d'embarquement
+22:10
+Gate
+Porte
+E
+Seat
+Place
+40K
+40K
+Remarks/Observations
+SIXF VDOC HNML
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+Departure time/Heure de depart 23:00
+Boarding Pass | Carte d'acces a bord

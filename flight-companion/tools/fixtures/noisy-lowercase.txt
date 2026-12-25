@@ -1,0 +1,8 @@
+doemann jane elizabeth
+eco standard
+etkt 0141234567890
+flight/vol  date  from/de  destination
+ac 8776  07dec  dtw detroit  yyz toronto
+boarding time   heure d'embarquement   17.55
+gate porte d24   seat place 17f
+departure time/heure de depart 18.20

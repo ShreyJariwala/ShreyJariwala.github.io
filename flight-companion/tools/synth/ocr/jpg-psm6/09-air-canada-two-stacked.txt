@@ -1,0 +1,56 @@
+OO —SC‘CCS
+
+TESTER ALEX MARIE
+
+ECO STANDARD
+
+ETKT 0141234500002
+
+Frequent flyer/Voyageur assidu  Aeroplan
+
+Flight/Vol Date From/De Destination
+
+AC 8776 O7DEC DTW DETROIT YYZ TORONTO
+
+OPER BY/EXPL PAR:AIR CANADA EXPRESS - JAZZ
+
+17:55 D24 17F
+
+Boarding time : Gate Seat
+
+Heure d'embarquement Porte Place
+
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+
+Departure time/Heure de depart 18:20
+
+Cabin Cabine Y Zone 4 Flight Vol AC8776 Seat Place 17F Remarks/Observations SIXF VDOC
+
+Boarding Pass | Carte d'acces a bord
+OO —SC‘CCS
+
+TESTER ALEX MARIE
+
+ECO STANDARD
+
+ETKT 0141234500002
+
+Frequent flyer/Voyageur assidu  Aeroplan
+
+Flight/Vol Date From/De Destination
+
+AC 858 07DEC YYZ TORONTO LHR LONDON
+
+22:10 E 40K
+
+Boarding time : Gate Seat
+
+Heure d'embarquement Porte Place
+
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+
+Departure time/Heure de depart 23:00
+
+Cabin Cabine Y Zone 4 Flight Vol AC858 Seat Place 40K Remarks/Observations SIXF VDOC HNML
+
+Boarding Pass | Carte d'acces a bord

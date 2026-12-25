@@ -1,0 +1,27 @@
+Lufthansa Boarding Pass / Bordkarte
+
+Flight Flug
+
+TESTER/ALEX
+
+O08DEC
+
+ToiNach
+
+Terminal
+
+LH 400
+
+FRA JFK
+
+1
+
+Gate/Gate
+
+Boarding/Boar
+
+Departure/Abtiug
+
+A26 10: 15”
+
+31K 10:55

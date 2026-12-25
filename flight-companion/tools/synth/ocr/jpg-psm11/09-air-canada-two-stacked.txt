@@ -1,0 +1,123 @@
+TESTER ALEX MARTE
+
+ECO STANDARD
+
+ETKT 0141234500002
+
+Frequent flyer/Voyageur assidu
+
+Aeroplan
+
+Flight/Vol
+
+Date
+
+From/De
+
+Destination
+
+AC 8776 07DEC
+
+DTW DETROIT
+
+YYZ TORONTO
+
+OPER BY/EXPL PAR:AIR CANADA EXPRESS - JAZZ
+
+Boarding time
+
+17:55
+
+D24
+
+Seat
+
+17F
+
+Heure d'embarquement
+
+Porte
+
+Place
+
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+
+Departure time/Heure de depart
+
+18:20
+
+Cabin Cabine
+
+Y
+
+Zone 4
+
+Flight Vol AC8776
+
+Seat Place 17F
+
+Remarks/Observations SIXF VDOC
+
+Boarding Pass | Carte d'acces a bord
+
+TESTER ALEX MARTE
+
+ECO STANDARD
+
+ETKT 0141234500002
+
+Frequent flyer/Voyageur assidu
+
+Aeroplan
+
+Flight/Vol
+
+Date
+
+From/De
+
+Destination
+
+AC 858 07DEC
+
+YYZ TORONTO
+
+LHR LONDON
+
+Boarding time
+
+22:10
+
+Gate
+
+E
+
+Seat
+
+40K
+
+Heure d'embarquement
+
+Porte
+
+Place
+
+GATE CLOSES 15MIN PRIOR TO DEPARTURE/LA PORTE FERME 15MIN AVANT LE DEPART
+
+23:00
+
+Departure time/Heure de depart
+
+Cabin Cabine
+
+v
+
+Zone 4
+
+Flight Vol AC858
+
+Seat Place 40K
+
+Remarks/Observations SIXF VDOC HNML
+
+Boarding Pass | Carte d'acces a bord
