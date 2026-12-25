@@ -35,7 +35,7 @@ Real trip files in this repo must be named `*.local.json` (git-ignored). The rep
 
 ## Check the logic off-device
 ```
-node tools/timeline.js trips/example.json 2026-12-08T12:00:00Z
+node tools/timeline.js trips/example.json 2030-05-10T12:00:00Z
 ```
 Pretends it is that moment and prints phase, gates and layovers.
 

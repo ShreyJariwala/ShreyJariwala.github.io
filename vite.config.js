@@ -1,12 +1,15 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { tools } from "./src/data/catalogue.js";
 
 export default defineConfig({
+  appType: "mpa",
   plugins: [react(), tailwindcss()],
   build: {
+    assetsInlineLimit: 0,
     rolldownOptions: {
-      input: ['index.html', 'kindling/index.html', 'resume/index.html'],
+      input: ["index.html", ...tools.map(tool => tool.id + "/index.html")],
     },
   },
-})
+});

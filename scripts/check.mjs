@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { chromium, firefox } from "playwright";
+import { preview } from "vite";
+import { tools, stories } from "../src/data/catalogue.js";
+
+const paths = [
+  "/",
+  "/resume/",
+  ...tools.concat(stories).map((item) => item.href),
+];
+const files = await readdir("dist", { recursive: true });
+const built = files
+  .filter((x) => x.endsWith("index.html"))
+  .map((x) => "/" + x.slice(0, -10));
+assert.deepEqual(built.sort(), paths.slice().sort());
+const sitemap = await readFile("dist/sitemap.xml", "utf8");
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 4176, open: false },
+});
+const baseURL = server.resolvedUrls.local[0];
+const browser = await (
+  process.env.BROWSER === "firefox" ? firefox : chromium
+).launch({ executablePath: process.env.CHROMIUM_PATH });
+const problems = [];
+const options = {
+  baseURL,
+  reducedMotion: "reduce",
+  viewport: { width: 360, height: 800 },
+};
+try {
+  const page = await browser.newPage(options);
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") problems.push(msg.text());
+  });
+  page.on("requestfailed", (req) =>
+    problems.push(req.url() + " " + req.failure().errorText),
+  );
+  const checked = new Set();
+  assert.equal((await page.request.get("/no-such-address/")).status(), 404);
+  for (const path of paths.concat("/404.html")) {
+    assert.equal((await page.goto(path)).status(), 200, path);
+    const canonical = await page
+      .locator('[rel="canonical"]')
+      .getAttribute("href");
+    assert.equal(new URL(canonical).pathname, path);
+    if (path !== "/404.html") assert(sitemap.includes(">" + canonical + "<"));
+    assert(await page.title());
+    assert(
+      await page.locator('meta[name="description"]').getAttribute("content"),
+    );
+    const image = await page
+      .locator('meta[property="og:image"]')
+      .getAttribute("content");
+    assert(files.includes(new URL(image).pathname.slice(1)));
+    if (path === "/kindling/") await page.waitForSelector("article");
+    await page.evaluate(() => document.fonts.ready);
+    const links = await page
+      .locator("a[href]")
+      .evaluateAll((els) => els.map((el) => el.href));
+    for (const url of links) {
+      if (!url.startsWith(baseURL) || checked.has(url)) continue;
+      const response = await page.request.get(url);
+      assert.equal(response.status(), 200, url);
+      const id = new URL(url).hash.slice(1);
+      if (id) assert((await response.text()).includes('id="' + id + '"'), url);
+      checked.add(url);
+    }
+    for (const width of [360, 768, 1440, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        path + " overflows " + width,
+      );
+    }
+    if (path === "/")
+      assert.equal(await page.locator("[data-demo]").count(), 0);
+    if (path === "/work/payroll-to-ledger/") {
+      await page.click("[data-payroll]");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.getAttribute("[data-demo]", "data-step"), "2");
+    }
+    if (path === "/work/matching-desk/") {
+      await page.click("[data-match]");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator("[data-result=Accepted]").count(), 1);
+      assert.equal(await page.locator("[data-result=Rejected]").count(), 1);
+    }
+    if (path === "/work/project-health/") {
+      await page.locator("input[type=range]").press("End");
+      assert.equal(await page.getAttribute("[data-demo]", "data-step"), "2");
+    }
+  }
+  const plain = await browser.newPage({ ...options, javaScriptEnabled: false });
+  for (const path of ["/", "/resume/", ...stories.map((item) => item.href)]) {
+    await plain.goto(path);
+    assert(await plain.locator("h1").isVisible(), path);
+    await plain.locator(".site-nav summary").first().press("Enter");
+    assert(await plain.locator('.site-nav a[href="/kindling/"]').isVisible());
+  }
+  await plain.close();
+  await page.goto("/kindling/");
+  await page.waitForFunction(
+    async () =>
+      (await navigator.serviceWorker.getRegistration())?.active?.state ===
+      "activated",
+  );
+  await page.click("#add");
+  await page.fill("#note", "Offline test");
+  await page.click("form .primary");
+  const note = page.locator("article").filter({ hasText: "Offline test" });
+  await note.waitFor();
+  await page.reload();
+  await note.waitFor();
+  await page.context().setOffline(true);
+  await page.reload();
+  await note.waitFor();
+  assert(await page.locator(".site-brand").isVisible());
+  await page.evaluate(() => document.fonts.ready);
+  assert(
+    await page.evaluate(() =>
+      Array.from(document.fonts).some(
+        (font) => font.family === "Plex" && font.status === "loaded",
+      ),
+    ),
+  );
+  assert.deepEqual(problems, []);
+  console.log(
+    paths.length,
+    "pages, 404, links, story controls, no-script navigation and offline Kindling passed",
+  );
+} finally {
+  await browser.close();
+  await server.close();
+}

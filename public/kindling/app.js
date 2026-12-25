@@ -72,7 +72,7 @@ function cover(x) {
   const thumb = x.photo || thumbnail(x.url)
   let img = ''
   if (x.art != null) {
-    img = `<img alt="" class="sheet" src="covers.png" style="--x:${x.art % 2 ? -75 : -25}%;--y:-${((Math.floor(x.art / 2) + 0.5) * 100) / 3}%">`
+    img = `<img alt="" class="sheet" src="covers.webp" style="--x:${x.art % 2 ? -75 : -25}%;--y:-${((Math.floor(x.art / 2) + 0.5) * 100) / 3}%">`
   } else if (thumb) img = `<img alt="" loading="lazy" src="${esc(thumb)}">`
   return `<div class="cover" ${tint(x.title)}>${icon(source(x.url))}${img}</div>`
 }

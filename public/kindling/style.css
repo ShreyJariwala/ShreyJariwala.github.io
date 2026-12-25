@@ -692,3 +692,7 @@ textarea {
     min-height: 38px;
   }
 }
+.storage-note { font-size:13px; margin: -6px 0 16px; color:#605e56; }
+#updates {display:flex; align-items:center; justify-content:center; gap:12px; background:#eeeae0; padding:6px;}
+#updates button {text-decoration:underline; font-weight:600; min-height:44px;}
+#home img { view-transition-name: kindling-icon; }
