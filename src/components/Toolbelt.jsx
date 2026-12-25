@@ -1,51 +1,29 @@
+import { Layers, Award } from "lucide-react";
+import { Skill, Mark } from "./Mark";
+
 const groups = [
-  {
-    title: "Enterprise systems fluency",
-    items: ["NetSuite · SuiteScript", "SuiteTalk", "Suitelets", "UKG Ready", "Power BI", "Azure DevOps", "SharePoint", "Microsoft Entra ID"],
-  },
-  {
-    title: "Personal builds",
-    items: ["Google Apps Script", "JavaScript", "Node.js", "Power Query M"],
-  },
-  {
-    title: "Reverse-engineering & automation",
-    items: ["Network traffic inspection", "API discovery", "iOS Shortcuts", "Scriptable"],
-  },
-  {
-    title: "Data & reporting",
-    items: ["Star schema", "RLS", "Deployment pipelines", "EVM / project controls"],
-  },
+  ["Business systems", ["NetSuite", "UKG Ready", "SuiteScript", "SuiteTalk", "Suitelets", "Oracle EPM", "Visio", "SharePoint", "Microsoft Entra ID"]],
+  ["Data & reporting", ["Power BI", "Excel", "Power Query M", "DAX", "VBA", "R", "Star schema", "RLS", "EVM", "Project controls"]],
+  ["Development & automation", ["JavaScript", "Node.js", "Google Apps Script", "Azure DevOps", "Power Apps", "Power Automate", "iOS Shortcuts", "Scriptable"]],
+  ["Integration & delivery", ["API discovery", "Network traffic inspection", "Deployment pipelines", "OAuth 2.0"]],
 ];
 
 export default function Toolbelt() {
   return (
-    <section id="toolbelt" className="max-w-[1080px] mx-auto px-6 pt-14 pb-5 scroll-mt-[70px]">
-      <div className="border-t border-line pt-[22px] mb-2">
-        <h2 className="m-0 font-mono font-semibold text-xs tracking-[0.14em] uppercase text-label-mute">
-          Skills &amp; experience
-        </h2>
-      </div>
-      <p className="m-0 mb-[26px] font-serif text-[21px] leading-[1.4] max-w-[44ch] text-ink-2">
-        Grouped by what they let me do — not by how many logos I can fit on a
-        page.
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {groups.map((g) => (
-          <div key={g.title} className="bg-card border border-line-2 rounded-[14px] p-[22px]">
-            <h3 className="m-0 mb-3 font-display font-semibold text-base text-ink">{g.title}</h3>
-            <div className="flex flex-wrap gap-[7px]">
-              {g.items.map((item) => (
-                <span
-                  key={item}
-                  className="font-mono text-[11.5px] text-label bg-paper border border-line-2 px-[10px] py-[5px] rounded-full"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+    <section id="toolbelt" className="scroll-mt-24">
+      <h2 className="section-title"><Layers />Skills &amp; tools</h2>
+      {groups.map(([title, items]) => (
+        <div key={title} className="skill-group">
+          <h3>{title}</h3>
+          <div>{items.map(name => <Skill key={name} name={name} />)}</div>
+        </div>
+      ))}
+      <h2 className="section-title"><Award />Certifications</h2>
+      <ul className="certifications">
+        <li><Mark name="PMP" size={24}/>Project Management Professional (PMP)</li>
+        <li><Mark name="CAPM" size={24}/>Certified Associate in Project Management (CAPM)</li>
+        <li><Mark name="NetSuite" size={24}/>NetSuite Application Developer Professional</li>
+      </ul>
     </section>
   );
 }

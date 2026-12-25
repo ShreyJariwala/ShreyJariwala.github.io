@@ -1,3 +1,4 @@
+import { Mark } from "./Mark";
 import { useState } from "react";
 import ContactCardQR from "./ContactCardQR";
 import { LINKEDIN_URL, GITHUB_URL, UPWORK_URL } from "../lib/links";
@@ -35,7 +36,7 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="max-w-[1080px] mx-auto px-6 pt-14 pb-[90px] scroll-mt-[70px]">
+    <section id="contact" className="max-w-[1060px] mx-auto px-6 pt-14 pb-[90px] scroll-mt-[70px]">
       <div className="border-t border-line pt-[22px] mb-5">
         <h2 className="m-0 font-mono font-semibold text-xs tracking-[0.14em] uppercase text-label-mute">
           Let's talk
@@ -55,9 +56,9 @@ export default function Contact() {
           href={LINKEDIN_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="no-underline inline-flex items-center gap-[9px] bg-blue text-paper px-5 py-[13px] rounded-[11px] font-medium text-[14.5px] hover:bg-blue-dark transition-colors"
+          className="no-underline inline-flex items-center gap-[9px] bg-card border border-line-2 text-ink px-5 py-[13px] rounded-[11px] font-medium text-[14.5px] hover:border-ink transition-colors"
         >
-          LinkedIn <span className="font-mono text-[11px] opacity-70">↗</span>
+          <Mark name="LinkedIn" />LinkedIn <span className="font-mono text-[11px] opacity-70">↗</span>
         </a>
         <a
           href={GITHUB_URL}
@@ -65,7 +66,7 @@ export default function Contact() {
           rel="noopener noreferrer"
           className="no-underline inline-flex items-center gap-[9px] bg-card border border-line-2 text-ink px-5 py-[13px] rounded-[11px] font-medium text-[14.5px] hover:border-ink transition-colors"
         >
-          GitHub <span className="font-mono text-[11px] text-label-mute">↗</span>
+          <Mark name="GitHub" />GitHub <span className="font-mono text-[11px] text-label-mute">↗</span>
         </a>
         <a
           href={UPWORK_URL}
@@ -73,7 +74,7 @@ export default function Contact() {
           rel="noopener noreferrer"
           className="no-underline inline-flex items-center gap-[9px] bg-card border border-line-2 text-ink px-5 py-[13px] rounded-[11px] font-medium text-[14.5px] hover:border-ink transition-colors"
         >
-          Upwork <span className="font-mono text-[11px] text-label-mute">↗</span>
+          <Mark name="Upwork" />Upwork <span className="font-mono text-[11px] text-label-mute">↗</span>
         </a>
       </div>
 
@@ -102,11 +103,11 @@ export default function Contact() {
           </div>
 
           <div>
-            <label htmlFor="contact" className="block text-sm text-ink-mute mb-1">
+            <label htmlFor="contact-info" className="block text-sm text-ink-mute mb-1">
               Email or phone number
             </label>
             <input
-              id="contact"
+              id="contact-info"
               name="contact"
               type="text"
               required
@@ -131,7 +132,7 @@ export default function Contact() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-blue text-paper px-5 py-2.5 rounded-full font-medium hover:bg-blue-dark transition-colors disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-card border border-line-2 text-ink px-5 py-2.5 rounded-full font-medium hover:border-ink transition-colors disabled:opacity-60"
           >
             {status === "sending" ? "Sending…" : "Send it over"}
           </button>

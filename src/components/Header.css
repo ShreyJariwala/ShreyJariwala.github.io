@@ -4,10 +4,10 @@
   z-index: 20;
 }
 .site-nav {
-  background: #f6f2eaf5;
-  border-bottom: 1px solid #e4dece;
-  color: #211d17;
-  font: 500 13px/1.4 "IBM Plex Mono", ui-monospace, monospace;
+  background: #fffffff5;
+  border-bottom: 1px solid #e5e9e7;
+  color: #17221f;
+  font: 500 14px/1.4 "IBM Plex Sans", system-ui, sans-serif;
 }
 .site-nav .site-inner, .site-nav nav, .site-nav #portfolio-links, .site-nav a, .site-nav button {
   display: flex;
@@ -19,7 +19,7 @@
   mask: none;
 }
 .site-nav .site-inner {
-  max-width: 1080px;
+  max-width: 1060px;
   padding: 0 24px;
   margin: auto;
   height: 68px;
@@ -40,31 +40,32 @@
 }
 .site-nav svg { width: revert; height: revert; }
 .site-nav nav :is(button,a):hover, .site-nav [aria-expanded=true], .site-nav [aria-current], .site-nav .current {
-  background: #ebe6da;
+  background: #edf5f1;
 }
 .site-nav .site-brand { font-weight: 600; padding: 0; gap: 10px; font-size: 14px; }
 .site-brand > span {
-  background: #211d17;
-  color: #f6f2ea;
+  background: #17221f;
+  color: #fff;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 50%;
   width: 32px;
   height: 32px;
   font-size: 13px;
 }
 .site-nav .site-contact, .site-nav nav .site-contact:hover {
-  background: #3f5fb0;
+  background: #13241e;
   color: white;
   padding: 0 18px;
+  border-radius: 30px;
   justify-content: center;
 }
-.site-nav nav .site-contact:hover {background: #2c4488}
+.site-nav nav .site-contact:hover {background: #067754}
 .site-nav .site-menu { display: none; }
 .site-tools { position: relative; }
 .site-popover {
   background: #fefdfb;
-  border: 1px solid #e4dece;
+  border: 1px solid #e5e9e7;
   box-shadow: 0 10px 30px #37260719;
   border-radius: 14px;
   position: absolute;
@@ -78,9 +79,9 @@
 .site-nav .site-popover a {padding: 10px; justify-content: start; gap: 12px;}
 .site-popover img { border-radius: 10px; }
 .site-popover strong { font: bold 17px Georgia, serif; }
-.site-popover small { display: block; font: 13px/1.6 system-ui, sans-serif; color: #655d51; }
-.site-nav .site-popover a:last-child {border-top: 1px solid #e4dece; justify-content: space-between; color: #3f5fb0; }
-@media(max-width: 740px) {
+.site-popover small { display: block; font: 13px/1.6 system-ui, sans-serif; color: #59655f; }
+.site-nav .site-popover a:last-child {border-top: 1px solid #e5e9e7; justify-content: space-between; color: #13241e; }
+@media(max-width: 910px) {
   .site-nav .site-inner { height: 56px; padding: 0 4%; }
   .site-nav .site-brand {font-size: 12px; gap: 6px;}
   .site-brand > span { width: 28px; height: 28px; font-size: 11px; }
@@ -91,7 +92,7 @@
   .site-nav #portfolio-links[data-open=true], .site-nav .site-popover {
     display: block;
     background: #fefdfb;
-    border: 1px solid #e4dece;
+    border: 1px solid #e5e9e7;
     box-shadow: 0 10px 30px #37260719;
     border-radius: 14px;
     position: absolute;

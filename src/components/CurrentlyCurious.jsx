@@ -1,6 +1,6 @@
 export default function CurrentlyCurious() {
   return (
-    <section id="curious" className="max-w-[1080px] mx-auto px-6 pt-14 pb-5 scroll-mt-[70px]">
+    <section id="curious" className="max-w-[1060px] mx-auto px-6 pt-14 pb-5 scroll-mt-[70px]">
       <div className="border-t border-line pt-[22px] mb-5">
         <h2 className="m-0 font-mono font-semibold text-xs tracking-[0.14em] uppercase text-label-mute">
           Currently curious about

@@ -1,3 +1,4 @@
+import { Skill } from "./Mark";
 import ProjectArt from "./ProjectArt";
 import { useEffect, useState } from "react";
 import { DepthDots } from "./ProjectCard";
@@ -108,14 +109,9 @@ export default function ProjectModal({ project, onClose }) {
                 <p className="m-0 mb-[14px] font-mono text-[12.5px] leading-[1.7] text-ink-soft">
                   {project.nerdy}
                 </p>
-                <div className="flex flex-wrap gap-[7px]">
+                <div className="project-tags flex flex-wrap gap-[7px]">
                   {project.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="font-mono text-[11px] text-blue-text bg-blue-tint border border-blue-tint-border px-2.5 py-[5px] rounded-full"
-                    >
-                      {t}
-                    </span>
+                    <Skill key={t} name={t} />
                   ))}
                 </div>
               </div>

@@ -9,7 +9,7 @@ export default function ProjectGrid() {
   const rest = projects.slice(1);
 
   return (
-    <section id="work" className="max-w-[1080px] mx-auto px-6 pt-9 pb-5 scroll-mt-[70px]">
+    <section id="work" className="max-w-[1060px] mx-auto px-6 pt-9 pb-5 scroll-mt-[70px]">
       <div className="flex items-baseline justify-between border-t border-line pt-[22px] mb-6 gap-3 flex-wrap">
         <h2 className="m-0 font-mono font-semibold text-xs tracking-[0.14em] uppercase text-label-mute">
           Selected work

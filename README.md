@@ -24,3 +24,7 @@ Use Node 20.19+ or 22.12+. Run `npm ci`, then `npm run dev`. Run `npm run lint` 
 ## Smoke test
 
 Open the homepage on desktop and mobile. Check the Tools menu, project stories and résumé. Open Kindling, add a note, navigate to Work and return using Tools. Confirm the note remains. Reopen the library offline once its service worker is active. [Kindling details and backups](KINDLING.md).
+
+## Update the portfolio
+
+Edit roles in `src/components/Experience.jsx` and the skill groups in `src/components/Toolbelt.jsx`. The shared mark lookup in `src/components/Mark.jsx` also supplies the project pages. Keep visual assets under `public/marks/` and record their sources in `credits.txt`.

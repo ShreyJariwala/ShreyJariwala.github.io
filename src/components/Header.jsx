@@ -3,8 +3,9 @@ import { tools } from "../data/tools";
 import "./Header.css";
 
 const links = [
-  ["/#work", "Work"],
+  ["/#experience", "Experience"],
   ["/#toolbelt", "Skills"],
+  ["/#work", "Work"],
   ["/#curious", "Curious"],
   ["/resume/", "Resume"],
 ];

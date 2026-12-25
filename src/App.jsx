@@ -1,5 +1,7 @@
 import { useLayoutEffect } from "react";
 import Header from "./components/Header";
+import Experience from "./components/Experience";
+import Tools from "./components/Tools";
 import Hero from "./components/Hero";
 import ProjectGrid from "./components/ProjectGrid";
 import Toolbelt from "./components/Toolbelt";
@@ -20,8 +22,12 @@ function App() {
       <Header />
       <main>
         <Hero />
+        <div className="page-width background-grid">
+          <Experience />
+          <Toolbelt />
+        </div>
+        <div className="page-width tools-area"><Tools /></div>
         <ProjectGrid />
-        <Toolbelt />
         <CurrentlyCurious />
         <Contact />
       </main>
