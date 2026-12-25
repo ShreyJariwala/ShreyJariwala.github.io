@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#faf9f6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Kindling</title>
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <button id="home" aria-label="Kindling home">
+          <img src="icon.png" alt="" />Kindling
+        </button>
+        <label class="search"
+          ><i data-icon="search"></i
+          ><input
+            type="search"
+            placeholder="Search ideas…"
+            aria-label="Search ideas"
+            id="search"
+        /></label>
+        <button id="find" aria-label="Search" data-icon="search"></button>
+        <button
+          id="settings"
+          aria-label="Settings"
+          data-icon="settings"
+        ></button>
+        <button id="add" aria-label="Add idea" class="primary">
+          <i data-icon="plus"></i>Add idea
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <h1>Library</h1>
+        <span id="count"></span>
+        <button id="random"><i data-icon="shuffle"></i>Rediscover</button>
+        <div class="toggle">
+          <button id="grid" aria-label="Grid view" data-icon="grid"></button>
+          <button id="list" aria-label="List view" data-icon="list"></button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <nav aria-label="Filter library"></nav>
+        <button id="sort" aria-label="Sort ideas">
+          <i data-icon="sort"></i><span>Newest</span><i data-icon="down"></i>
+        </button>
+      </div>
+      <div id="topics"></div>
+      <section id="cards" aria-label="Ideas"></section>
+      <footer></footer>
+    </main>
+    <dialog></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

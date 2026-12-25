@@ -1,0 +1,5 @@
+{
+ "name":"Kindling","short_name":"Kindling","start_url":"./","scope":"./",
+ "display":"standalone","background_color":"#faf9f6","theme_color":"#faf9f6",
+ "icons":[{"src":"icon.png","type":"image/png","sizes":"512x512","purpose":"any maskable"}]
+}
