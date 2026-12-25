@@ -22,7 +22,7 @@ export default function Toolbelt() {
     <section id="toolbelt" className="max-w-[1080px] mx-auto px-6 pt-14 pb-5 scroll-mt-[70px]">
       <div className="border-t border-line pt-[22px] mb-2">
         <h2 className="m-0 font-mono font-semibold text-xs tracking-[0.14em] uppercase text-label-mute">
-          How I think · the toolbelt
+          Skills &amp; experience
         </h2>
       </div>
       <p className="m-0 mb-[26px] font-serif text-[21px] leading-[1.4] max-w-[44ch] text-ink-2">

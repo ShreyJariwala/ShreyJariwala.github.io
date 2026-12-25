@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import ProjectGrid from "./components/ProjectGrid";
@@ -7,15 +8,23 @@ import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 
 function App() {
+  // On a direct visit from a tool the browser can look for the anchor
+  // before React has mounted its target.
+  useLayoutEffect(() => {
+    const target = document.getElementById(location.hash.slice(1));
+    target?.scrollIntoView({ behavior: "instant" });
+  }, []);
+
   return (
-    <div className="min-h-screen">
+    <div id="top" className="min-h-screen">
       <Header />
-      <div id="top" />
-      <Hero />
-      <ProjectGrid />
-      <Toolbelt />
-      <CurrentlyCurious />
-      <Contact />
+      <main>
+        <Hero />
+        <ProjectGrid />
+        <Toolbelt />
+        <CurrentlyCurious />
+        <Contact />
+      </main>
       <Footer />
     </div>
   );

@@ -9,18 +9,21 @@
     <meta name="theme-color" content="#faf9f6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="referrer" content="no-referrer" />
-    <title>Kindling</title>
-    <link rel="manifest" href="app.webmanifest" />
-    <link rel="apple-touch-icon" href="icon.png" />
-    <link rel="icon" href="icon.png" />
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <title>Kindling · Shrey Jariwala</title>
+    <meta name="apple-mobile-web-app-title" content="Kindling" />
+    <link rel="manifest" href="/kindling/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/kindling/icon.png" />
+    <link rel="icon" href="/kindling/icon.png" />
+    <link rel="stylesheet" href="/kindling/style.css" />
+    <script type="module" src="/kindling/app.js" vite-ignore></script>
   </head>
   <body>
-    <header>
+    <div id="site-header" data-worker="/kindling/sw.js"></div>
+    <script type="module" src="/src/site-header.jsx"></script>
+    <header class="library-header">
       <div class="wrap">
         <button id="home" aria-label="Kindling home">
-          <img src="icon.png" alt="" />Kindling
+          <img src="/kindling/icon.png" alt="" />Kindling
         </button>
         <label class="search"
           ><i data-icon="search"></i

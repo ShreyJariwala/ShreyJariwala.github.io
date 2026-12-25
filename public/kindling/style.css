@@ -41,8 +41,8 @@ a,
 .toggle,
 .heading,
 .toolbar,
-nav,
-header .wrap,
+.toolbar nav,
+.library-header .wrap,
 .meta,
 .tags,
 .actions,
@@ -77,13 +77,13 @@ i {
   flex: none;
 }
 .wrap {
-  width: min(1160px, 91%);
+  width: min(1032px, 91%);
   margin: auto;
 }
-header {
+.library-header {
   border-bottom: 1px solid var(--line);
 }
-header .wrap {
+.library-header .wrap {
   height: 84px;
   gap: 18px;
 }
@@ -193,15 +193,15 @@ h1 {
   justify-content: space-between;
   margin-bottom: 23px;
 }
-nav {
+.toolbar nav {
   overflow: auto;
   scrollbar-width: none;
   padding: 2px 0;
 }
-nav::-webkit-scrollbar {
+.toolbar nav::-webkit-scrollbar {
   display: none;
 }
-nav button {
+.toolbar nav button {
   background: white;
   border: 1px solid var(--line);
   min-height: 39px;
@@ -209,11 +209,11 @@ nav button {
   padding: 0 16px;
   gap: 7px;
 }
-nav svg {
+.toolbar nav svg {
   width: 17px;
   height: 17px;
 }
-nav [aria-pressed='true'] {
+.toolbar nav [aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: white;
@@ -543,7 +543,7 @@ textarea {
   #cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  nav button {
+  .toolbar nav button {
     padding: 0 12px;
   }
   #sort span,
@@ -556,7 +556,7 @@ textarea {
   }
 }
 @media (max-width: 700px) {
-  header .wrap {
+  .library-header .wrap {
     height: auto;
     min-height: 68px;
     flex-wrap: wrap;
@@ -574,7 +574,7 @@ textarea {
   .search {
     display: none;
   }
-  header.active .search {
+  .library-header.active .search {
     display: flex;
     order: 5;
     width: 100%;
@@ -618,10 +618,10 @@ textarea {
     margin-bottom: 14px;
     gap: 4px;
   }
-  nav {
+  .toolbar nav {
     gap: 6px;
   }
-  nav button {
+  .toolbar nav button {
     font-size: 13px;
   }
   #cards {
@@ -683,7 +683,7 @@ textarea {
     width: 26px;
     height: 26px;
   }
-  nav {
+  .toolbar nav {
     mask-image: linear-gradient(90deg, black 94%, transparent);
     padding-right: 18px;
   }

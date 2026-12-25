@@ -1,3 +1,5 @@
+import ProjectArt from "./ProjectArt";
+
 export function DepthDots({ depth }) {
   const d = Math.max(0, Math.min(4, depth));
   return (
@@ -11,23 +13,18 @@ export function DepthDots({ depth }) {
 export function FlagshipCard({ project, onOpen }) {
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
       onClick={onOpen}
       className="cursor-pointer grid grid-cols-1 sm:grid-cols-[minmax(0,320px)_1fr] bg-card border border-line-2 rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)] mb-4 hover:border-blue hover:shadow-[0_14px_34px_-20px_rgba(63,95,176,0.4)] transition-[border-color,box-shadow]"
     >
-      <div
-        className="relative min-h-[160px] sm:min-h-[200px]"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg,#e7ebf7,#e7ebf7 9px,#eef0f7 9px,#eef0f7 18px)",
-        }}
-      >
-        <span className="absolute top-3.5 left-3.5 font-mono text-[9.5px] font-semibold tracking-[0.08em] uppercase text-white bg-blue px-[9px] py-[5px] rounded-md">
-          Flagship
-        </span>
-        <span className="absolute bottom-3.5 left-3.5 font-mono text-[11px] text-blue-text-2 bg-white/70 px-2 py-1 rounded-[5px]">
-          {project.thumb}
-        </span>
-      </div>
+      <ProjectArt project={project} />
       <div className="p-6 sm:px-7 sm:py-[26px]">
         <div className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-label-faint">
           <span>{project.category}</span>
@@ -77,23 +74,18 @@ export default function ProjectCard({ project, onOpen }) {
   const cardBg = project.tone === "fun" ? "bg-blue-tint" : "bg-card";
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
       onClick={onOpen}
       className={`cursor-pointer flex flex-col ${cardBg} border border-line-2 rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-blue transition-colors`}
     >
-      <div
-        className="relative h-[118px]"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg,#ece7dd,#ece7dd 9px,#f4f0e8 9px,#f4f0e8 18px)",
-        }}
-      >
-        <span className="absolute top-3 left-3 font-mono text-[9px] font-medium tracking-[0.06em] uppercase text-label bg-white/[0.78] border border-line px-2 py-1 rounded-full">
-          {project.status}
-        </span>
-        <span className="absolute bottom-3 left-3 font-mono text-[10.5px] text-label-mute bg-white/70 px-[7px] py-[3px] rounded-[5px]">
-          {project.thumb}
-        </span>
-      </div>
+      <ProjectArt project={project} />
       <div className="px-5 pt-[18px] pb-5 flex flex-col flex-1">
         <div className="flex items-baseline justify-between gap-2.5 font-mono text-[10.5px] text-label-faint">
           <span>{project.category}</span>

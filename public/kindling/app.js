@@ -123,7 +123,7 @@ function render() {
   $('#grid').setAttribute('aria-pressed', !list)
   $('#list').setAttribute('aria-pressed', list)
   cards.classList.toggle('list', list)
-  for (const btn of $('nav').children)
+  for (const btn of $('.toolbar nav').children)
     btn.setAttribute('aria-pressed', btn.dataset.filter === filter)
   $('#topics').innerHTML = topic
     ? `<button id="clearTopic">${esc(topic)} ${icon('close')}</button>`
@@ -152,8 +152,8 @@ function reset() {
   topic = ''
   search.value = ''
   order = 0
-  $('header').classList.remove('active')
-  $('nav').scrollLeft = 0
+  $('.library-header').classList.remove('active')
+  $('.toolbar nav').scrollLeft = 0
   scrollTo(0, 0)
   render()
 }
@@ -359,13 +359,13 @@ function settings() {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)))
-$('nav').innerHTML = filters
+$('.toolbar nav').innerHTML = filters
   .map(
     (name, i) =>
       `<button data-filter="${name}">${i ? icon(i === 1 ? 'star' : name) : ''}${name}</button>`,
   )
   .join('')
-$('nav').onclick = (e) => {
+$('.toolbar nav').onclick = (e) => {
   const btn = e.target.closest('button')
   if (btn) {
     filter = btn.dataset.filter
@@ -375,7 +375,7 @@ $('nav').onclick = (e) => {
 }
 $('#home').onclick = reset
 $('#find').onclick = () => {
-  if ($('header').classList.toggle('active')) search.focus()
+  if ($('.library-header').classList.toggle('active')) search.focus()
   else {
     search.value = ''
     render()
@@ -462,9 +462,6 @@ try {
     'Device storage is unavailable. Enable website data and reload Kindling.',
   )
 }
-if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js').catch(console.warn)
-
 // A Shortcut can open #save=<URL-encoded link>. Never save without review.
 function captureLink() {
   if (!location.hash.startsWith('#save=')) return

@@ -1,45 +1,39 @@
 import IndianFlag from "./IndianFlag";
+import Tools from "./Tools";
 
-const badges = ["PMP certified", "NetSuite Certified Dev Professional", "6+ yrs in the field"];
+const badges = ["PMP certified", "6+ years", "NetSuite Certified Dev Professional"];
 
 export default function Hero() {
   return (
-    <section className="max-w-[1080px] mx-auto px-6 pt-[76px] pb-12 animate-[sjfade_0.7s_ease_both]">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="w-8 h-[21px] rounded-[2px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.18)]">
-          <IndianFlag className="w-full h-full" />
-        </div>
-        <span className="font-mono font-medium text-[12.5px] tracking-wide text-label">
-          Surat, India&nbsp;&nbsp;→&nbsp;&nbsp;Toronto, Canada
-        </span>
-      </div>
-
-      <h1 className="m-0 font-serif font-normal text-[clamp(40px,7vw,68px)] leading-[1.03] tracking-[-0.015em] text-ink">
-        Shrey Jariwala
-      </h1>
-
-      <p className="mt-[26px] font-serif text-[clamp(24px,3.4vw,34px)] leading-[1.28] font-normal max-w-[20ch] text-ink-2">
-        A curious systems person who{" "}
-        <em className="not-italic italic text-blue">can't leave a manual process alone.</em>
-      </p>
-
-      <p className="mt-[26px] text-[16.5px] leading-[1.62] max-w-[56ch] text-ink-mute">
-        Business analyst &amp; NetSuite admin by title. By instinct: find the
-        seam, reverse-engineer the API nobody documented, build the tool
-        nobody asked for, automate the annoying part. The throughline isn't
-        the tool — it's the reflex.
-      </p>
-
-      <div className="flex flex-wrap gap-2.5 mt-[30px] font-mono text-[11.5px]">
-        {badges.map((b) => (
-          <span
-            key={b}
-            className="px-[11px] py-1.5 border border-line rounded-full text-label bg-card"
-          >
-            {b}
+    <div className="max-w-[1080px] mx-auto px-6 pt-9 md:pt-16 pb-6 grid items-center gap-9 md:grid-cols-[1.14fr_1fr] lg:gap-16">
+      <section className="min-w-0">
+        <div className="flex items-center gap-2.5 mb-7">
+          <div className="w-7 h-[18px] shrink-0 rounded-[2px] overflow-hidden shadow-sm">
+            <IndianFlag className="w-full h-full" />
+          </div>
+          <span className="font-mono font-medium text-[clamp(10px,2.7vw,12px)] tracking-wide text-label">
+            Surat, India&nbsp; → &nbsp;Toronto, Canada
           </span>
-        ))}
-      </div>
-    </section>
+        </div>
+        <h1 className="font-serif font-normal text-[clamp(44px,6vw,74px)] leading-[1.03] tracking-[-0.04em]">
+          Shrey Jariwala
+        </h1>
+        <p className="mt-5 font-serif text-[clamp(25px,2.65vw,33px)] leading-[1.2] max-w-[25ch] text-ink-2">
+          A curious systems person who{" "}
+          <em className="text-blue">can’t leave a manual process alone.</em>
+        </p>
+        <p className="mt-5 text-base leading-[1.62] max-w-[50ch] text-ink-mute">
+          I’m a business analyst and NetSuite admin in Toronto. I build integrations for finance teams, automate repetitive work and make small tools for everyday life.
+        </p>
+        <div className="flex flex-wrap gap-2 mt-6 font-mono text-[10.5px]">
+          {badges.map((badge) => (
+            <span key={badge} className="px-2.5 py-1.5 border border-line rounded-full text-label bg-card">
+              {badge}
+            </span>
+          ))}
+        </div>
+      </section>
+      <Tools />
+    </div>
   );
 }

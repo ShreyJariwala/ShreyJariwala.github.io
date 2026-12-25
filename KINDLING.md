@@ -16,6 +16,6 @@ For a Safari-based library, create an Apple Shortcut that receives URLs from the
 
 ## Development
 
-Run `npm ci`, then `npm run build` and `npm run preview`. Visit /kindling/ on localhost. For standalone development serve public/ with a static HTTP server on localhost. Bump cacheName in public/kindling/sw.js whenever app assets change. Close existing tabs for a new worker to activate.
+Use the [portfolio development steps](README.md). The Vite page at `kindling/index.html` mounts the shared navigation and loads the library from `public/kindling/`. The production build versions `kindling/sw.js` automatically, including the compiled header assets. Close existing tabs for a new worker to activate. The installed app hides the portfolio navigation in standalone mode.
 
-The standalone files live under public/kindling/. Version 1 backups contain an ideas array. Each record has a UUID id, created in Unix milliseconds, title, note, url (empty for notes), tags and favorite. Optional photo contains a JPEG data URL. Sample records use sample and an art index into covers.png. For a SwiftUI version, import the JSON into SwiftData and share the store with a native Share Extension through an App Group.
+Version 1 backups contain an ideas array. Each record has a UUID id, created in Unix milliseconds, title, note, url (empty for notes), tags and favorite. Optional photo contains a JPEG data URL. Sample records use sample and an art index into covers.png. For a SwiftUI version, import the JSON into SwiftData and share the store with a native Share Extension through an App Group.

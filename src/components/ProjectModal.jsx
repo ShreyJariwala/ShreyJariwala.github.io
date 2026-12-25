@@ -1,3 +1,4 @@
+import ProjectArt from "./ProjectArt";
 import { useEffect, useState } from "react";
 import { DepthDots } from "./ProjectCard";
 
@@ -34,16 +35,8 @@ export default function ProjectModal({ project, onClose }) {
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[700px] bg-paper rounded-[18px] overflow-hidden shadow-[0_40px_90px_-30px_rgba(0,0,0,0.55)] animate-[sjpop_0.3s_ease_both]"
       >
-        <div
-          className="relative h-[150px]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(135deg,#e7ebf7,#e7ebf7 10px,#eef0f7 10px,#eef0f7 20px)",
-          }}
-        >
-          <span className="absolute bottom-4 left-[22px] font-mono text-[11px] text-blue-text-2 bg-white/70 px-[9px] py-1 rounded-md">
-            {project.thumb}
-          </span>
+        <div className="relative">
+          <ProjectArt project={project} compact />
           <button
             onClick={onClose}
             aria-label="Close"

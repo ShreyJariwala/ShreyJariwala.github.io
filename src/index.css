@@ -14,8 +14,8 @@
   --color-ink-mute: #5a5349;
   --color-label: #6b6357;
   --color-label-2: #8c8578;
-  --color-label-mute: #9a9084;
-  --color-label-faint: #b3a996;
+  --color-label-mute: #746b60;
+  --color-label-faint: #786e61;
 
   --color-line: #e4dece;
   --color-line-2: #e6e2d9;
@@ -80,4 +80,79 @@ body {
     opacity: 1;
     transform: none;
   }
+}
+
+.featured-tool {
+  display: block;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 10px 24px -14px #51391d26;
+}
+.idea-preview {
+  background: radial-gradient(#af9b7c42 .9px, transparent 1px) center / 14px 14px, #ede6d7;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1.84;
+}
+.prints {
+  width: 41%;
+  position: relative;
+  aspect-ratio: 1.2;
+}
+.prints span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  padding: 4%;
+  background: #fffdf8;
+  border-radius: 5%;
+  box-shadow: 0 2px 4px #382b2021, 0 8px 15px #382b2026;
+  transition: transform .35s ease;
+}
+.prints i {
+  display: block;
+  height: 100%;
+  border-radius: 4%;
+  background-size: 268% auto;
+  background-position: 10% 1%;
+}
+.prints .left { transform: translate(-51%, 3%) rotate(-14deg) scale(.87); }
+.prints .left i { background-position: 90% 1%; }
+.prints .right { transform: translate(51%, 2%) rotate(14deg) scale(.87); }
+.prints .right i { background-position: 90% 50%; }
+.prints .center { transform: rotate(-4deg); }
+.prints .spark { position: absolute; width: 36%; top: -16%; right: -13%; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .featured-tool:hover .left {transform: translate(-58%, 3%) rotate(-19deg) scale(.87);}
+  .featured-tool:hover .right {transform: translate(58%, 2%) rotate(19deg) scale(.87);}
+  .featured-tool:hover .center {transform: translateY(-4%) rotate(0);}
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+.project-art {
+  position: relative;
+  color: #37579f;
+  background-color: #e3e9f6;
+  background-image: linear-gradient(#3e579009 1px, transparent 1px), linear-gradient(90deg,#3e579009 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: center;
+  display: grid;
+  place-items: center;
+}
+.project-art.personal {background-color: #f2e5d3; color: #934627;}
+.system {
+  font-size: 16px;
+  letter-spacing: -.04em;
+  width: 86px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 18px #283d6315, 0 2px 2px #283d631a;
 }
