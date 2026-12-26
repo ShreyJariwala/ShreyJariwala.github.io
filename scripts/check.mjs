@@ -95,6 +95,53 @@ try {
         await page.locator(".featured-tool .open-tool").first().isVisible(),
       );
     }
+    if (path === "/toronto-recreation/") {
+      await page.waitForSelector(".place");
+      assert.equal(
+        await page.evaluate(() =>
+          performance
+            .getEntriesByType("resource")
+            .some((x) => x.name.endsWith("programs.bin")),
+        ),
+        false,
+      );
+      await page.fill("#query", "High park");
+      const highPark = page.getByText("High Park", { exact: true });
+      await highPark.click();
+      assert.match(await page.innerText("#detail"), /Bloor St W/i);
+      await page.click("#detail .save");
+      await page.click("#close");
+      await page.reload();
+      await page.waitForSelector(".place");
+      await page.click("#saved");
+      assert.equal(await page.innerText("#count"), "1 place");
+      await page.click("#results .save");
+      assert.equal(await page.innerText("#count"), "0 places");
+      await page.click("#clear");
+      await page.click("#plus");
+      await page.click("#area");
+      assert.match(await page.innerText("#count"), /in area/);
+      await page.click("#fit");
+      // Pin the clock to the fixture's publication day so this works between seasons.
+      const { updated } = await (
+        await page.request.get("/toronto-recreation/places.json")
+      ).json();
+      await page.clock.setFixedTime(new Date(updated + "T05:00:00Z"));
+      await page.click('[data-mode="drop"]');
+      await page.waitForSelector(".place b");
+      await page.selectOption("#activity", "Swimming");
+      await page.locator(".place").first().click();
+      await page.waitForSelector(".sessions article");
+      assert.match(await page.innerText(".sessions"), /swim|aquatic/i);
+      await page.click("#close");
+      await page.click('[data-mode="courses"]');
+      await page.locator(".place").first().click();
+      await page.waitForSelector(
+        '.sessions a[href*="activecommunities.com/toronto/activity/search/detail/"]',
+      );
+      await page.click("#close");
+      await page.clock.setFixedTime(new Date());
+    }
     if (path === "/crew-scheduling/") {
       const state = () => page.getAttribute("#report", "data-state");
       assert.equal(await state(), "block");

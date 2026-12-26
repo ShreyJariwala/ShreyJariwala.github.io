@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { renderToStaticMarkup as render } from "react-dom/server";
@@ -155,3 +156,9 @@ await writeFile(
   "dist/contact.svg",
   await QRCode.toString(buildVCard(), { type: "svg" }),
 );
+
+// Older iOS versions lack DecompressionStream. Offer the same data as JSON.
+for (const file of ["places", "programs", "map"]) {
+  const path = "dist/toronto-recreation/" + file;
+  await writeFile(path + ".json", gunzipSync(await readFile(path + ".bin")));
+}

@@ -1,10 +1,6 @@
-import { ArrowRight, MapPinned, ListChecks } from "lucide-react";
+import { ArrowRight, ListChecks } from "lucide-react";
 import { tools, catalogue } from "../data/catalogue";
 
-const workshopIcons = {
-  "toronto-recreation": MapPinned,
-  "immigration-steps": ListChecks,
-};
 export default function Tools({ dates }) {
   return (
     <section id="tools" className="page-width page-section">
@@ -34,11 +30,10 @@ export default function Tools({ dates }) {
         {catalogue
           .filter((item) => item.kind === "placeholder")
           .map((item) => {
-            const Icon = workshopIcons[item.id] || ListChecks;
             return (
               <article key={item.id}>
                 <small>
-                  <Icon size={17} />
+                  <ListChecks size={17} />
                   {item.status}
                 </small>
                 <h3>{item.title}</h3>

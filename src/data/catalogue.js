@@ -32,11 +32,18 @@ export const catalogue = [
   },
   {
     id: "toronto-recreation",
-    kind: "placeholder",
-    place: "placeholder",
+    kind: "tool",
+    place: "lead",
+    status: "Use it",
     title: "Toronto recreation map",
+    tagline: "Parks & programs",
     audience: "Toronto residents",
-    summary: "One map for the city’s recreation places and programs.",
+    summary:
+      "Find a pool, a pickleball court or a drop-in skate near you. Browse Toronto parks, compare schedules and save favourite spots.",
+    icon: "/toronto-recreation/icon.svg",
+    artwork: "/images/toronto-recreation.webp",
+    folders: ["toronto-recreation", "public/toronto-recreation"],
+    tech: ["JavaScript"],
   },
   {
     id: "immigration-steps",

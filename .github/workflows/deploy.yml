@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "27 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,6 +28,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Refresh Toronto recreation data
+        run: |
+          if ! python3 toronto-recreation/refresh.py; then
+            if [ "${{ github.event_name }}" = schedule ]; then exit 1; fi
+            echo "::warning::City refresh unavailable. Using the committed recreation snapshot."
+            git restore -- public/toronto-recreation/places.bin public/toronto-recreation/programs.bin
+          fi
+      - run: node toronto-recreation/schedule.test.js
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

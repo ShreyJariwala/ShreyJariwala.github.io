@@ -125,6 +125,9 @@ def build(rows, updated):
     if len(parks) < 1500 or len(courses) < 100 or courses.keys() - {r[0] for r in places}:
         raise ValueError('Incomplete location data')
     print(len(places), 'places,', sum(len(v) for v in courses.values()), 'listings')
+    if not all(any(bool(c[4]) == kind for items in courses.values() for c in items)
+               for kind in (False, True)):
+        raise ValueError('Missing drop-ins or registered courses')
     save('places', dict(updated=updated, places=places))
     save('programs', dict(updated=updated, courses=courses))
 
