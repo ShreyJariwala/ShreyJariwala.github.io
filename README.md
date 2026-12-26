@@ -1,6 +1,6 @@
 # Shrey Jariwala · Portfolio and tools
 
-[Home](https://shreyjariwala.github.io/) · [Work](https://shreyjariwala.github.io/#work) · [Kindling](https://shreyjariwala.github.io/kindling/) · [Résumé](https://shreyjariwala.github.io/resume/)
+[Home](https://shreyjariwala.github.io/) · [Work](https://shreyjariwala.github.io/#work) · [Kindling](https://shreyjariwala.github.io/kindling/) · [Pilot duty check](https://shreyjariwala.github.io/crew-scheduling/) · [Résumé](https://shreyjariwala.github.io/resume/)
 
 GitHub Pages publishes `dist/` from main. Vite builds the browser assets, then `scripts/build.jsx` renders the React pages, header, share images, sitemap and contact card. Finally `scripts/offline.mjs` versions the offline Kindling files. Public pages and navigation work without JavaScript. The homepage has a static introduction. The three lead stories have interactive illustrations on their own pages.
 
@@ -28,3 +28,5 @@ Run `npm run lint`, `npm run build`, `npx playwright install chromium` and `npm 
 
 2. Add an entry like Kindling in the catalogue with a unique `id` matching the folder, `kind: "tool"`, title, audience, summary, status, icon, screenshot, tech and source folders. Use “Use it” for a working app or “See it work” for an interactive preview. Optional `story` and `tool` fields link the two pages. The menu, build and homepage pick up the record automatically.
 3. Keep static assets in `public/<id>/`. Commit the new folder before checking its Git-derived date. Test its URLs directly and follow the [hosting rules](AGENTS.md).
+
+[MEDEVAC calculator scope, references and validation](crew-scheduling/README.md)

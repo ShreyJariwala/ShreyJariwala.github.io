@@ -8,7 +8,7 @@
     "build": "vite build && node --import tsx scripts/build.jsx && node scripts/offline.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node scripts/check.mjs && node flight-companion/tools/timeline.js flight-companion/trips/example.json"
+    "test": "node crew-scheduling/rules.test.js && node scripts/check.mjs && node flight-companion/tools/timeline.js flight-companion/trips/example.json"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

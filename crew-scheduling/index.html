@@ -1,91 +1,198 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#102944"/>
-<link rel="icon" href="/crew-scheduling/icon.svg"/>
-<link rel="stylesheet" href="./style.css"/>
-</head>
-<body>
-<div id="site-header"><!--navigation--></div>
-<script type="module" src="/src/site-header.jsx"></script>
-<main>
-  <header class="intro">
-    <img width="54" height="54" src="/crew-scheduling/icon.svg" alt="">
-    <div><div class="kicker">Canadian MEDEVAC · CARs Part VII, Division IV</div>
-    <h1>Pilot duty check</h1></div>
-  </header>
-  <p class="lead">Screen one pilot’s next medical evacuation duty or related aircraft positioning. Planning aid only. The pilot and operator must verify fitness, qualifications, the full roster and current rules before dispatch.</p>
-  <noscript>This calculator requires JavaScript. No assessment has been made.</noscript>
-  <div id="app" hidden>
-  <div class="toolbar">
-    <strong id="mode"></strong>
-    <div><button type="button" id="example">Load example</button><button type="button" id="new">New check</button></div>
-  </div>
-  <div class="layout">
-    <form autocomplete="off" novalidate>
-      <section>
-        <h2><span>01</span> Assignment</h2>
-        <div class="fields" id="assignment"></div>
-        <details><summary>Which flights qualify?</summary>
-        <p>CAR 101.01 covers a flight to facilitate medical assistance carrying medical personnel, ill or injured people, human blood products or organs, or medical supplies. Aircraft positioning before or after that mission also qualifies under 700.100. Crew travel after duty is different.</p>
-        <p>On call means designated available on one hour’s notice or less. Reserve means more than one hour. Refer standby, mixed operations and any uncertain classification to the operator.</p></details>
-      </section>
-      <section>
-        <h2><span>02</span> Duty &amp; rest <small>UTC</small></h2>
-        <p>Use UTC dates and 24-hour times, even across midnight. Include every leg of this duty.</p>
-        <div class="fields" id="times"></div>
-        <details><summary>How to count these times</summary><p>Start at the earliest assigned pre-report work, flight report or report for positioning. End at final engines off or rotors stopped. Flight time runs from first movement under the aircraft’s own power for takeoff until it comes to rest at flight end.</p>
-        <p>Release is the start of uninterrupted time off duty after all work, before travel. Include travel in both directions. The base requirement is 10 hours plus travel. Enter zero travel explicitly as 0:00.</p>
-        <p>After three consecutive assignments each over 12 consecutive hours, allow 24 hours free from flight duty unless the pilot already had at least 24 hours of rest free from flight duty between each pair.</p></details>
-      </section>
-      <section>
-        <h2><span>03</span> Flight log <small>H:MM</small></h2>
-        <p>Include all operations and full augmented flights. Use the operator’s records, including other employers. Enter zero as 0:00.</p>
-        <div id="totals"></div>
-        <p id="basis"></p>
-        <div class="fields" id="windows"></div>
-      </section>
-      <section>
-        <h2><span>04</span> Pilot &amp; operator checks</h2>
-        <p>Confirm against the complete roster including the proposed duty. These answers are not independently verified.</p>
-        <div class="fields" id="checks"></div>
-        <button type="submit" class="jump">Review result ↑</button>
-      </section>
-    </form>
-    <aside id="report" tabindex="-1" aria-label="Assessment">
-      <div class="panel">
-        <div class="sky">
-          <div class="kicker" id="caption"></div>
-          <h2 id="verdict" role="status"></h2>
-          <p id="reason"></p>
-          <div id="bounds"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#102944" />
+    <link rel="icon" href="/crew-scheduling/icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="site-header"><!--navigation--></div>
+    <script type="module" src="/src/site-header.jsx"></script>
+    <main>
+      <header class="intro">
+        <img width="54" height="54" src="/crew-scheduling/icon.svg" alt="" />
+        <div>
+          <div class="kicker">
+            Canadian MEDEVAC · CARs Part VII, Division IV
+          </div>
+          <h1>Pilot duty check</h1>
         </div>
-        <div class="body">
-          <div id="alerts"></div>
-          <div id="bars"></div>
-          <p id="foot"></p>
-          <a class="rules-link" href="#rules">Rules, scope &amp; sources ↓</a>
+      </header>
+      <p class="lead">
+        Screen one pilot’s next medical evacuation duty or related aircraft
+        positioning. Planning aid only. The pilot and operator must verify
+        fitness, qualifications, the full roster and current rules before
+        dispatch.
+      </p>
+      <noscript
+        >This calculator requires JavaScript. No assessment has been
+        made.</noscript
+      >
+      <p id="loading">Loading the calculator. No assessment yet.</p>
+      <div id="app" hidden>
+        <div class="toolbar">
+          <strong id="mode"></strong>
+          <div>
+            <button type="button" id="example">Load example</button
+            ><button type="button" id="new">New check</button>
+          </div>
+        </div>
+        <div class="layout">
+          <form autocomplete="off" novalidate>
+            <section>
+              <h2><span>01</span> Assignment</h2>
+              <div class="fields" id="assignment"></div>
+              <details>
+                <summary>Which flights qualify?</summary>
+                <p>
+                  CAR 101.01 covers a flight to facilitate medical assistance
+                  carrying medical personnel, ill or injured people, human blood
+                  products or organs, or medical supplies. Aircraft positioning
+                  before or after that mission also qualifies under 700.100.
+                  Crew travel after duty is different.
+                </p>
+                <p>
+                  On call means designated available on one hour’s notice or
+                  less. Reserve means more than one hour. Refer standby, mixed
+                  operations and any uncertain classification to the operator.
+                </p>
+              </details>
+            </section>
+            <section>
+              <h2><span>02</span> Duty &amp; rest <small>UTC</small></h2>
+              <p>
+                Use UTC dates and 24-hour times, even across midnight. Include
+                every leg of this duty. Enter durations as H:MM, e.g. 1:15 for
+                75 minutes.
+              </p>
+              <div class="fields" id="times"></div>
+              <details>
+                <summary>How to count these times</summary>
+                <p>
+                  Start at the earliest assigned pre-report work, flight report
+                  or report for positioning. End at final engines off or rotors
+                  stopped. Flight time runs from first movement under the
+                  aircraft’s own power for takeoff until it comes to rest at
+                  flight end.
+                </p>
+                <p>
+                  Release is the start of uninterrupted time off duty after all
+                  work, before travel. Include travel in both directions. The
+                  base requirement is 10 hours plus travel. Enter zero travel
+                  explicitly as 0:00.
+                </p>
+                <p>
+                  After three consecutive assignments each over 12 consecutive
+                  hours, allow 24 hours free from flight duty unless the pilot
+                  already had at least 24 hours of rest free from flight duty
+                  between each pair.
+                </p>
+              </details>
+            </section>
+            <section>
+              <h2><span>03</span> Flight log <small>H:MM</small></h2>
+              <p>
+                Include all operations and full augmented flights. Use the
+                operator’s records, including other employers. Enter zero as
+                0:00.
+              </p>
+              <div id="totals"></div>
+              <p id="basis"></p>
+              <div class="fields" id="windows"></div>
+            </section>
+            <section>
+              <h2><span>04</span> Pilot &amp; operator checks</h2>
+              <p>
+                Confirm against the complete roster including the proposed duty.
+                These answers are not independently verified.
+              </p>
+              <div class="fields" id="checks"></div>
+              <button type="submit" class="jump">Review result ↑</button>
+            </section>
+          </form>
+          <aside id="report" tabindex="-1" aria-label="Assessment">
+            <div class="panel">
+              <div class="sky">
+                <div class="kicker" id="caption"></div>
+                <h2 id="verdict" role="status"></h2>
+                <p id="reason"></p>
+                <div id="bounds"></div>
+              </div>
+              <div class="body">
+                <div id="alerts"></div>
+                <details id="breakdown" open>
+                  <summary>See limit breakdown</summary>
+                  <div id="bars"></div>
+                </details>
+                <p id="foot"></p>
+                <a class="rules-link" href="#rules"
+                  >Rules, scope &amp; sources ↓</a
+                >
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
-    </aside>
-  </div>
-  </div>
-  <section id="rules">
-    <h2>Rules &amp; limits of this check</h2>
-    <p>Canadian Aviation Regulations, SOR/96-433. Justice Canada consolidation current to 29 November 2026. Confirm amendments, exemptions and company limits with the operator. This prototype has no Transport Canada approval.</p>
-    <p><strong>Standard MEDEVAC only.</strong> The separate rules in Division III for regular operations do not apply here. This tool does not handle Subpart 702, reserve, standby, mixed duties, extensions, split duty, delayed reporting, augmented crews, special post-duty positioning, long-range or transoceanic duties, controlled rest, or fatigue risk management exemptions. Check previous and proposed assignments for these conditions.</p>
-    <p><strong>What the numbers mean.</strong> A standard duty can last up to 14 hours. The 7-day flight limit is 60 hours for 703 or helicopters, otherwise 40. The 30-day limit is 100 hours on call or 120 otherwise. The 90- and 365-day limits are 300 and 1,200 hours. Single pilots also have an 8-hour flight limit in any 24 consecutive hours. A zero margin meets the numerical limit exactly.</p>
-    <p><strong>Before duty.</strong> No assignment if unfit. Report fatigue and any suspected limits, rest or time-off problems to the operator promptly. The operator’s monitoring system must verify every applicable window, prior rest, notice, future time off and duty after this assignment. A reported peak is supplied by the operator, not reconstructed from flight logs.</p>
-    <div class="references">
-      <a href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-433/FullText.html">Justice Canada · Full CARs ↗</a>
-      <a href="https://gazette.gc.ca/rp-pr/p2/2018/2018-12-12/html/sor-dors269-eng.html">Canada Gazette · SOR/2018-269 ↗</a>
-      <a href="https://github.com/justicecanada/laws-lois-xml/blob/master/eng/regulations/SOR-96-433.xml">Official consolidated XML ↗</a>
-    </div>
-    <div class="references" id="sections"></div>
-  </section>
-  <footer>Calculations stay in this tab. No account, saved entries or uploads. Reloading restores the fictional example.</footer>
-</main>
-<script type="module" src="./app.js"></script>
-</body></html>
+      <section id="rules">
+        <h2>Rules &amp; limits of this check</h2>
+        <p>
+          Canadian Aviation Regulations, SOR/96-433. Justice Canada
+          consolidation current to 29 November 2026. Confirm amendments,
+          exemptions and company limits with the operator. Prototype for
+          planning. It has not been approved by Transport Canada or validated
+          for operational use.
+        </p>
+        <p>
+          <strong>Standard MEDEVAC only.</strong> The separate rules in Division
+          III for regular operations do not apply here. This tool does not
+          handle Subpart 702, reserve, standby, mixed duties, extensions, split
+          duty, delayed reporting, augmented crews, special post-duty
+          positioning, long-range or transoceanic duties, controlled rest, or
+          fatigue risk management exemptions. Check previous and proposed
+          assignments for these conditions.
+        </p>
+        <p>
+          <strong>What the numbers mean.</strong> A standard duty can last up to
+          14 hours. The 7-day flight limit is 60 hours for 703 or helicopters,
+          otherwise 40. The 30-day limit is 100 hours on call or 120 otherwise.
+          The 90- and 365-day limits are 300 and 1,200 hours. Single pilots also
+          have an 8-hour flight limit in any 24 consecutive hours. A zero margin
+          meets the numerical limit exactly.
+        </p>
+        <p>
+          <strong>Before duty.</strong> No assignment if unfit. Report fatigue
+          and any suspected limits, rest or time-off problems to the operator
+          promptly. The operator’s monitoring system must verify every
+          applicable window, prior rest, notice, future time off and duty after
+          this assignment. A reported peak is supplied by the operator, not
+          reconstructed from flight logs.
+        </p>
+        <div class="references">
+          <a
+            href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-433/FullText.html"
+            >Justice Canada · Full CARs ↗</a
+          >
+          <a
+            href="https://gazette.gc.ca/rp-pr/p2/2018/2018-12-12/html/sor-dors269-eng.html"
+            >Canada Gazette · SOR/2018-269 ↗</a
+          >
+          <a
+            href="https://github.com/justicecanada/laws-lois-xml/blob/37bd482b1bbcff2da542853f6b14c7cf5b6f836f/eng/regulations/SOR-96-433.xml"
+            >Reviewed XML revision ↗</a
+          >
+        </div>
+        <div class="references" id="sections"></div>
+      </section>
+      <footer>
+        Calculations stay in this tab. No account, saved entries or uploads.
+        Reloading restores the fictional example.
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

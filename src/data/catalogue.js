@@ -17,12 +17,18 @@ export const catalogue = [
   },
   {
     id: "crew-scheduling",
-    kind: "placeholder",
-    place: "placeholder",
-    title: "Crew scheduling under rest rules",
+    kind: "tool",
+    place: "lead",
+    status: "Use it",
+    title: "Pilot duty check",
+    tagline: "MEDEVAC duty & rest",
     audience: "Air medical transport",
     summary:
-      "Matching crews, aircraft and flight windows when the rest rules can’t bend.",
+      "Check a Canadian MEDEVAC pilot’s planned duty, rest and flight hours against CARs limits. See which constraints need operator review.",
+    icon: "/crew-scheduling/icon.svg",
+    artwork: "/images/pilot-duty.webp",
+    folders: ["crew-scheduling", "public/crew-scheduling"],
+    tech: ["JavaScript"],
   },
   {
     id: "toronto-recreation",

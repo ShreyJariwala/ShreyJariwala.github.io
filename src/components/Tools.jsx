@@ -1,8 +1,7 @@
-import { ArrowRight, Plane, MapPinned, ListChecks } from "lucide-react";
+import { ArrowRight, MapPinned, ListChecks } from "lucide-react";
 import { tools, catalogue } from "../data/catalogue";
 
 const workshopIcons = {
-  "crew-scheduling": Plane,
   "toronto-recreation": MapPinned,
   "immigration-steps": ListChecks,
 };

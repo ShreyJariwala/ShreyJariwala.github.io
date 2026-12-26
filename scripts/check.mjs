@@ -95,6 +95,33 @@ try {
         await page.locator(".featured-tool .open-tool").first().isVisible(),
       );
     }
+    if (path === "/crew-scheduling/") {
+      const state = () => page.getAttribute("#report", "data-state");
+      assert.equal(await state(), "block");
+      assert.match(await page.innerText("#alerts"), /0:30 short/);
+      await page.fill("#in-start", "2026-11-13T08:00");
+      assert.equal(await state(), "within");
+      await page.click("#new");
+      assert.equal(await state(), "incomplete");
+      assert(
+        await page
+          .locator("form")
+          .evaluate((form) =>
+            [...new FormData(form).values()].every((v) => v === ""),
+          ),
+      );
+      await page.selectOption("#in-mission", "other");
+      assert.equal(await state(), "scope");
+      await page.click("#example");
+      await page.selectOption("#in-crew", "single");
+      assert(await page.locator("#in-h24").isVisible());
+      await page.selectOption("#in-long", "due");
+      assert(await page.locator("#in-previousEnd").isVisible());
+      await page.selectOption("#in-mode", "peak");
+      assert.equal(await page.inputValue("#in-d7"), "");
+      await page.selectOption("#in-fit", "no");
+      assert.equal(await state(), "stop");
+    }
     if (path.startsWith("/work/"))
       assert(await page.locator(".project-art").isVisible());
     if (path === "/work/payroll-to-ledger/") {
