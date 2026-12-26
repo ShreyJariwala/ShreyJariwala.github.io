@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#06594d"/>
+<link rel="icon" href="/toronto-recreation/icon.svg"/>
+<link rel="stylesheet" href="./style.css"/>
+</head>
+<body>
+<div id="site-header"><!--navigation--></div>
+<script type="module" src="/src/site-header.jsx"></script>
+<main>
+<header class="intro">
+<img width="52" height="52" src="/toronto-recreation/icon.svg" alt=""/>
+<div><h1>Toronto recreation</h1><p>Explore parks, drop-ins and registered programs.</p></div>
+<button id="saved" aria-pressed="false"><svg class="heart" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-3 5 7-1 12 6 17-1 27 5 21 12Z"/></svg>Saved <span id="total">0</span></button>
+</header>
+<noscript>Turn on JavaScript to explore the map and schedules.</noscript>
+<section aria-label="Find activities">
+<div class="bar">
+<label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="query" placeholder="Search places, activities or streets" aria-label="Search places, activities or streets" autocomplete="off"/></label>
+<button id="near" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 21 3l-7 18-3-8Z"/></svg>Near me</button>
+<div class="modes" role="group" aria-label="Listing type">
+<button data-mode="places" aria-pressed="true">Places</button>
+<button data-mode="drop" aria-pressed="false">Drop-ins</button>
+<button data-mode="courses" aria-pressed="false">Registered</button>
+</div></div>
+<div class="filters">
+<select id="activity" aria-label="Activity"></select>
+<select id="district" aria-label="District"><option value="">All districts</option><option>Etobicoke York</option><option>North York</option><option>Scarborough</option><option value="Toronto East York">Toronto &amp; East York</option></select>
+<select id="when" hidden aria-label="Day"></select>
+<select id="time" hidden aria-label="Start time">
+<option value="">Any start time</option><option value="0">Before noon</option><option value="1">Noon to 5 pm</option><option value="2">5 pm or later</option>
+</select>
+<button id="clear">Reset</button></div>
+</section>
+<p role="status" id="message"></p>
+<div class="panel">
+<section class="map" aria-label="Map of results">
+<canvas aria-label="Toronto map. Select a number to zoom in or browse all places in the results list."></canvas>
+<div class="zoom"><button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button><button aria-label="Show all of Toronto" id="fit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
+<button id="area" hidden>Search this area</button>
+<small id="legend">Select a number to zoom in</small>
+</section>
+<section class="list" aria-label="Search results">
+<div class="count"><strong id="count" aria-live="polite">Loading places…</strong><span id="sort"></span></div>
+<div id="results"></div>
+</section>
+</div>
+<footer>
+<p>Independent guide · <span id="updated"></span> All times are Toronto local. Check City listings for fees, age limits, reservations, closures and availability before heading out.</p>
+<p>Search and location stay on this device. Saved places use this browser’s storage. Directions open in Apple Maps.</p>
+<details><summary>Data and map credits</summary>
+<p>Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</p>
+<p><a href="https://open.toronto.ca/dataset/registered-programs-and-drop-in-courses-offering/">Programs and locations</a> · <a href="https://open.toronto.ca/dataset/parks-and-recreation-facilities/">Parks and facilities</a> · <a href="https://open.toronto.ca/dataset/neighbourhoods/">Neighbourhoods</a> · <a href="https://open.toronto.ca/dataset/toronto-centreline-tcl/">Centreline</a> · <a href="https://open.toronto.ca/dataset/address-points-municipal-toronto-one-address-repository/">Address points</a></p>
+<p>Map positions are approximate. Places without coordinates appear only in the citywide list. Distance is measured in a straight line.</p></details>
+</footer>
+</main>
+<dialog aria-labelledby="title"><div class="top"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="detail"></div></dialog>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
