@@ -77,8 +77,26 @@ try {
         path + " overflows " + width,
       );
     }
-    if (path === "/")
+    if (path === "/") {
       assert.equal(await page.locator("[data-demo]").count(), 0);
+      assert.equal(
+        await page.locator(".story-card .project-art").count(),
+        stories.length,
+      );
+      assert.equal(await page.locator(".systems .product-mark").count(), 2);
+      assert(await page.locator('.intro a[href="/kindling/"]').isVisible());
+      assert(
+        await page.locator('.profile-links a[href="/resume/"]').isVisible(),
+      );
+      await page.locator(".tool-menu summary").press("Enter");
+      await page.locator('.tool-menu a[href="/#tools"]').press("Enter");
+      await page.waitForURL("**/#tools");
+      assert(
+        await page.locator(".featured-tool .open-tool").first().isVisible(),
+      );
+    }
+    if (path.startsWith("/work/"))
+      assert(await page.locator(".project-art").isVisible());
     if (path === "/work/payroll-to-ledger/") {
       await page.click("[data-payroll]");
       await page.keyboard.press("Enter");

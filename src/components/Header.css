@@ -152,3 +152,37 @@
     animation-duration: 0.22s;
   }
 }
+
+.site-nav .tool-menu div {
+  width: min(265px, 92vw);
+  background: #fefdfb;
+}
+.site-nav .tool-menu a {
+  padding: 10px;
+  gap: 12px;
+  white-space: normal;
+}
+.site-nav .tool-menu img {
+  flex: none;
+  border-radius: 10px;
+}
+.site-nav .tool-menu strong {
+  font:
+    bold 17px Georgia,
+    serif;
+}
+.site-nav .tool-menu small {
+  display: block;
+  font:
+    13px/1.6 Plex,
+    system-ui,
+    sans-serif;
+  color: var(--subtle);
+}
+.site-nav .tool-menu a:last-child {
+  border-top: 1px solid var(--rule);
+  justify-content: space-between;
+}
+.site-nav .tool-menu:has([aria-current]) summary {
+  background: var(--tint);
+}

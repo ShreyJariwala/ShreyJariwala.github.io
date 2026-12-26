@@ -57,7 +57,7 @@ const employers = [
   },
 ];
 
-export default function Experience({ full }) {
+export default function Experience() {
   return (
     <section id="experience" className="scroll-mt-24">
       <h2 className="section-title">
@@ -91,8 +91,8 @@ export default function Experience({ full }) {
                     <h4>{title}</h4>
                     <span>{dates}</span>
                   </div>
-                  {full && <p>{detail}</p>}
-                  {full && skills && (
+                  <p>{detail}</p>
+                  {skills && (
                     <div className="role-tools">
                       {skills.map((name) => (
                         <Skill key={name} name={name} />

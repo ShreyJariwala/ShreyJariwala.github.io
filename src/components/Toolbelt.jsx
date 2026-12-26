@@ -56,16 +56,6 @@ const groups = [
   ],
 ];
 
-const featured = [
-  "NetSuite",
-  "SuiteScript",
-  "SuiteTalk",
-  "UKG Ready",
-  "Power BI",
-  "Power Query M",
-  "Google Apps Script",
-];
-
 export default function Toolbelt({ full }) {
   return (
     <section id="toolbelt" className="scroll-mt-24">
@@ -73,34 +63,24 @@ export default function Toolbelt({ full }) {
         <Layers />
         Skills &amp; tools
       </h2>
-      {full ? (
-        groups.map(([title, items]) => (
-          <div key={title} className="skill-group">
-            <h3>{title}</h3>
-            <div>
-              {items.map((name) => (
-                <Skill key={name} name={name} />
-              ))}
-            </div>
-          </div>
-        ))
-      ) : (
-        <div className="skill-group">
+      {groups.map(([title, items]) => (
+        <div key={title} className="skill-group">
+          <h3>{title}</h3>
           <div>
-            {featured.map((name) => (
-              <a
-                key={name}
-                href={stories.find((item) => item.tech.includes(name)).href}
-              >
-                <Skill name={name} />
-              </a>
-            ))}
+            {items.map((name) => {
+              const story =
+                !full && stories.find((item) => item.tech.includes(name));
+              return story ? (
+                <a key={name} href={story.href} title={story.title}>
+                  <Skill name={name} />
+                </a>
+              ) : (
+                <Skill key={name} name={name} />
+              );
+            })}
           </div>
-          <a className="back" href="/resume/">
-            Full résumé and skills →
-          </a>
         </div>
-      )}
+      ))}
       <h2 className="section-title">
         <Award />
         Certifications
@@ -131,6 +111,11 @@ export default function Toolbelt({ full }) {
           </>
         )}
       </ul>
+      {!full && (
+        <a className="back" href="/resume/">
+          Full résumé →
+        </a>
+      )}
     </section>
   );
 }

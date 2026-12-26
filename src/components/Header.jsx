@@ -27,7 +27,7 @@ export default function Header({ path }) {
             Read the story
           </a>
         )}
-        <details>
+        <details className="tool-menu">
           <summary>
             <LayoutGrid size={16} />
             Tools
@@ -40,11 +40,16 @@ export default function Header({ path }) {
                 href={tool.href}
                 aria-current={tool === active ? "page" : undefined}
               >
-                <img width="28" height="28" alt="" src={tool.icon} />
-                {tool.title}
+                <img width="36" height="36" alt="" src={tool.icon} />
+                <span>
+                  <strong>{tool.title}</strong>
+                  {tool.tagline && <small>{tool.tagline}</small>}
+                </span>
               </a>
             ))}
-            {tools.length >= 3 && <a href="/#tools">All tools →</a>}
+            <a href="/#tools">
+              All tools <span aria-hidden="true">→</span>
+            </a>
           </div>
         </details>
         <div className="wide-links">{items}</div>

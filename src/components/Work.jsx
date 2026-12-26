@@ -2,6 +2,7 @@ import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import { catalogue, stories } from "../data/catalogue";
 import { Skill } from "./Mark";
 import ProjectArt from "./ProjectArt";
+import ProjectExample from "./ProjectExample";
 
 export function Work() {
   return (
@@ -39,6 +40,7 @@ export function Work() {
               className="work-row"
               href={item.href || undefined}
             >
+              <ProjectArt item={item} />
               <div>
                 <h3>
                   {item.title}
@@ -67,16 +69,17 @@ export function Story({ item }) {
       <a className="back" href="/#work">
         <ArrowLeft size={17} /> Back to work
       </a>
+      <ProjectArt item={item} />
       <h1>{item.title}</h1>
       <p>
         {item.audience} · {item.status} · {item.year}
       </p>
-      <figure>
-        <ProjectArt item={item} demo />
-        <figcaption>Illustration with fictional data</figcaption>
-      </figure>
       <h2>What changed</h2>
       <p>{item.result}</p>
+      <figure>
+        <ProjectExample item={item} />
+        <figcaption>Illustration with fictional data</figcaption>
+      </figure>
       <h2>How it works</h2>
       <div className="role-tools">
         {item.tech.map((name) => (

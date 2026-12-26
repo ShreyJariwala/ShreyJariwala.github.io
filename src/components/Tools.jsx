@@ -1,4 +1,4 @@
-import { ArrowUpRight, Plane, MapPinned, ListChecks } from "lucide-react";
+import { ArrowRight, Plane, MapPinned, ListChecks } from "lucide-react";
 import { tools, catalogue } from "../data/catalogue";
 
 const workshopIcons = {
@@ -19,8 +19,9 @@ export default function Tools({ dates }) {
             </h3>
             <p>{tool.summary}</p>
             <div className="actions">
-              <span className="button primary">
-                {tool.status} <ArrowUpRight />
+              <span className="open-tool">
+                {tool.status === "Use it" ? "Open tool" : tool.status}{" "}
+                <ArrowRight size={17} />
               </span>
               <small>Updated {dates[tool.id]}</small>
             </div>

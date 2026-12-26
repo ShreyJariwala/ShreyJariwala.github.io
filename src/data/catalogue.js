@@ -6,6 +6,7 @@ export const catalogue = [
     place: "lead",
     status: "Use it",
     title: "Kindling",
+    tagline: "Personal idea library",
     audience: "People collecting ideas",
     summary:
       "Keep links, screenshots and notes together. Find an idea by topic or rediscover one you saved months ago.",
@@ -41,6 +42,7 @@ export const catalogue = [
   },
   {
     id: "payroll-to-ledger",
+    marks: ["UKG Ready", "NetSuite"],
     kind: "story",
     place: "lead",
     title: "Payroll to ledger",
@@ -64,6 +66,7 @@ export const catalogue = [
   },
   {
     id: "matching-desk",
+    marks: ["UKG Ready", "NetSuite"],
     kind: "story",
     place: "lead",
     title: "The matching desk",
@@ -87,6 +90,7 @@ export const catalogue = [
   },
   {
     id: "project-health",
+    marks: ["Power BI"],
     kind: "story",
     place: "lead",
     title: "Project health at a glance",
@@ -110,6 +114,7 @@ export const catalogue = [
   },
   {
     id: "diamond-reports",
+    marks: ["Google Apps Script"],
     kind: "story",
     place: "supporting",
     title: "Diamond reports in a spreadsheet",
@@ -139,6 +144,7 @@ export const catalogue = [
   },
   {
     id: "team-capacity",
+    marks: ["Power BI", "Power Query M"],
     kind: "story",
     place: "supporting",
     title: "Who is busy, and on what",
@@ -168,6 +174,7 @@ export const catalogue = [
   },
   {
     id: "power-query-helpers",
+    marks: ["Power Query M"],
     kind: "story",
     place: "supporting",
     title: "Power Query helpers",
@@ -199,6 +206,7 @@ export const catalogue = [
   },
   {
     id: "watch-shortcuts",
+    marks: ["Apple Watch", "iOS Shortcuts", "Scriptable"],
     kind: "story",
     place: "index",
     title: "Watch and phone shortcuts",

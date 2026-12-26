@@ -10,7 +10,7 @@ import Footer from "./components/Footer";
 function Profile({ full = false }) {
   return (
     <div className="page-width background-grid">
-      <Experience full={full} />
+      <Experience />
       <Toolbelt full={full} />
     </div>
   );

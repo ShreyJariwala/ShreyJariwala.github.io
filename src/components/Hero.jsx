@@ -1,38 +1,61 @@
-import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
-import { bookingURL } from "../data/contact";
+import { ArrowUpRight, MapPin, FileText } from "lucide-react";
+import { GITHUB_URL, LINKEDIN_URL } from "../lib/links";
 import { Mark } from "./Mark";
+import { tools } from "../data/catalogue";
 
 export default function Hero() {
+  const kindling = tools.find((tool) => tool.id === "kindling");
   return (
-    <section className="intro page-width">
-      <div>
-        <p className="location">
+    <section className="profile page-width" aria-labelledby="name-heading">
+      <img
+        className="portrait"
+        src="/images/shrey.jpg"
+        width="460"
+        height="460"
+        alt="Shrey Jariwala"
+      />
+      <div className="intro">
+        <div className="location">
           <MapPin size={16} /> Toronto, Canada
-        </p>
-        <h1>Shrey Jariwala</h1>
+        </div>
+        <h1 id="name-heading">Shrey Jariwala</h1>
         <p>
-          I set up and connect business systems, from ERP and{" "}
+          I’m a <strong>business analyst</strong> at <strong>PTAG</strong> who
+          can’t leave a manual process alone. I connect{" "}
+          <strong>
+            <Mark name="NetSuite" /> NetSuite
+          </strong>{" "}
+          with payroll systems and build{" "}
           <strong>
             <Mark name="Power BI" /> Power BI
           </strong>{" "}
-          reports to everyday automation.
+          reports for project teams.
         </p>
-        <div className="actions">
-          <a className="button primary" href={bookingURL || "#contact"}>
-            {bookingURL ? "Book a call" : "Get in touch"} <ArrowUpRight />
+        {kindling && (
+          <p>
+            Outside work, I build small tools for myself.{" "}
+            <a href={kindling.href}>
+              <img width="21" height="21" alt="" src={kindling.icon} />
+              {kindling.title}
+            </a>{" "}
+            is where I keep ideas I want to revisit.
+          </p>
+        )}
+        <div className="profile-links">
+          <a href="/resume/">
+            <FileText size={17} />
+            View résumé
           </a>
-          <a className="button" href="#work">
-            See the work <ArrowDown />
+          <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            <Mark name="LinkedIn" />
+            LinkedIn <ArrowUpRight size={14} />
+          </a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            <Mark name="GitHub" />
+            GitHub <ArrowUpRight size={14} />
           </a>
         </div>
       </div>
-      <img
-        className="portrait"
-        width="228"
-        height="228"
-        src="/images/shrey.jpg"
-        alt="Shrey Jariwala"
-      />
     </section>
   );
 }
