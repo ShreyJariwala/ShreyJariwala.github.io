@@ -246,6 +246,20 @@ export const tools = catalogue
   .sort(
     (a, b) => Number(b.status === "Use it") - Number(a.status === "Use it"),
   );
+// Standalone pages for apps published elsewhere, such as an App Store privacy policy.
+// Each has its own folder at the address below and is linked from the site footer.
+export const appPages = [
+  {
+    id: "tiny-lab-privacy",
+    kind: "page",
+    href: "/tiny-lab/privacy/",
+    label: "Tiny Lab privacy",
+    title: "Tiny Lab privacy and support",
+    audience: "Tiny Lab for iPhone",
+    summary:
+      "Privacy policy and support for Tiny Lab, an iPhone app. What stays on your iPhone, what reaches the developer and how to get help.",
+  },
+];
 export const stories = catalogue.filter(
   (item) => item.kind === "story" && item.href,
 );

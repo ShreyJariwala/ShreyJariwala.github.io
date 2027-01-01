@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { chromium, firefox } from "playwright";
 import { preview } from "vite";
-import { tools, stories } from "../src/data/catalogue.js";
+import { tools, stories, appPages } from "../src/data/catalogue.js";
 
 const paths = [
   "/",
   "/resume/",
-  ...tools.concat(stories).map((item) => item.href),
+  ...tools.concat(stories, appPages).map((item) => item.href),
 ];
 const files = await readdir("dist", { recursive: true });
 const built = files

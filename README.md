@@ -29,6 +29,10 @@ Run `npm run lint`, `npm run build`, `npx playwright install chromium` and `npm 
 2. Add an entry like Kindling in the catalogue with a unique `id` matching the folder, `kind: "tool"`, title, audience, summary, status, icon, screenshot, tech and source folders. Use “Use it” for a working app or “See it work” for an interactive preview. Optional `story` and `tool` fields link the two pages. The menu, build and homepage pick up the record automatically.
 3. Keep static assets in `public/<id>/`. Commit the new folder before checking its Git-derived date. Test its URLs directly and follow the [hosting rules](AGENTS.md).
 
+## Add an app page
+
+Pages for apps published elsewhere, such as an App Store privacy policy, live at `<app>/<page>/index.html` with the same shared navigation as a tool. List each one in `appPages` in `src/data/catalogue.js`. The build, sitemap, tests and footer link pick it up from there. They stay out of the Tools menu.
+
 [MEDEVAC calculator scope, references and validation](crew-scheduling/README.md)
 
 [Toronto recreation data, refresh and validation](toronto-recreation/README.md)

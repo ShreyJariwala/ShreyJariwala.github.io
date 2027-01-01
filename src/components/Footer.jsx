@@ -1,3 +1,5 @@
+import { appPages } from "../data/catalogue";
+
 export default function Footer() {
   return (
     <footer className="page-width">
@@ -13,6 +15,11 @@ export default function Footer() {
         </svg>
         Rooted in Surat
       </span>
+      {appPages.map((page) => (
+        <a key={page.id} href={page.href}>
+          {page.label}
+        </a>
+      ))}
       <a href="/marks/credits.txt">Credits</a>
     </footer>
   );

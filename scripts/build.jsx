@@ -7,7 +7,7 @@ import woff from "wawoff2";
 import QRCode from "qrcode";
 import App from "../src/App.jsx";
 import Header from "../src/components/Header.jsx";
-import { tools, stories } from "../src/data/catalogue.js";
+import { tools, stories, appPages } from "../src/data/catalogue.js";
 import { SITE_URL, buildVCard } from "../src/lib/vcard.js";
 
 const template = await readFile("dist/index.html", "utf8");
@@ -43,6 +43,7 @@ const pages = [
   },
   ...tools,
   ...stories,
+  ...appPages,
   {
     href: "/404.html",
     title: "Page not found",
@@ -93,7 +94,8 @@ async function shareImage(item, image) {
 }
 for (const item of pages) {
   const path = item.href;
-  const isTool = item.kind === "tool";
+  // Tools and app pages bring their own HTML. Everything else is rendered by React.
+  const isTool = item.kind === "tool" || item.kind === "page";
   const file = "dist" + path + (path.endsWith("/") ? "index.html" : "");
   const image = "/share/" + (item.id || path.split("/")[1] || "home") + ".png";
   await shareImage(item, image);

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { tools } from "./src/data/catalogue.js";
+import { tools, appPages } from "./src/data/catalogue.js";
 
 export default defineConfig({
   appType: "mpa",
@@ -9,7 +9,11 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
-      input: ["index.html", ...tools.map(tool => tool.id + "/index.html")],
+      input: [
+        "index.html",
+        ...tools.map(tool => tool.id + "/index.html"),
+        ...appPages.map(page => page.href.slice(1) + "index.html"),
+      ],
     },
   },
 });

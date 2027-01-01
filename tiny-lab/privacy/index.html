@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" />
+    <style>
+      .policy {
+        --tl-card: #faf7f5;
+        --tl-line: #e6dfda;
+        --tl-ink: #1f2322;
+        --tl-ink2: #6a6365;
+        --tl-sand: #b59f8f;
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+        color: var(--tl-ink);
+        font: 16px/1.55 Plex, system-ui, sans-serif;
+        overflow-wrap: break-word;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      .policy * {
+        box-sizing: border-box;
+      }
+      .policy h1,
+      .policy h2 {
+        font-family: ui-serif, "New York", Georgia, serif;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+      }
+      .policy h1 {
+        font-size: 34px;
+        line-height: 1.2;
+        margin: 4px 0 6px;
+      }
+      .policy h2 {
+        font-size: 23px;
+        line-height: 1.3;
+        margin: 36px 0 8px;
+      }
+      .policy p,
+      .policy ul {
+        margin: 0 0 12px;
+      }
+      .policy ul {
+        padding-left: 20px;
+      }
+      .policy li {
+        margin-bottom: 6px;
+      }
+      .policy li::marker {
+        color: var(--tl-sand);
+      }
+      .policy a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      .policy .label {
+        color: var(--tl-ink2);
+        font-size: 13px;
+        font-weight: 500;
+        margin: 0;
+      }
+      .policy .card {
+        background: var(--tl-card);
+        border-radius: 24px;
+        padding: 20px 20px 8px;
+        margin-top: 24px;
+        scroll-margin-top: 84px;
+      }
+      .policy .card h2 {
+        margin-top: 0;
+      }
+      .policy footer {
+        border-top: 1px solid var(--tl-line);
+        margin-top: 36px;
+        padding-top: 16px;
+        color: var(--tl-ink2);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="site-header"><!--navigation--></div>
+    <script type="module" src="/src/site-header.jsx"></script>
+    <main class="policy">
+      <p class="label">Tiny Lab for iPhone</p>
+      <h1>Privacy and support</h1>
+      <p class="label">Effective 30 December 2026</p>
+
+      <section class="card">
+        <h2>In short</h2>
+        <ul>
+          <li>No account, ads, analytics or tracking.</li>
+          <li>What you write stays on your iPhone. The app never sends it to me or anyone else. It leaves only in your own backups, or if you export it.</li>
+          <li>Your iPhone turns speech into text itself. The sound is not saved.</li>
+          <li>I receive information about you only if you contact me, test a beta, or share app reports through Apple.</li>
+        </ul>
+      </section>
+
+      <h2>Who I am</h2>
+      <p>I am Shrey Jariwala, an individual developer, and I am responsible for the information described here. Contact: <a href="mailto:shrey.jariwala@icloud.com">shrey.jariwala@icloud.com</a>.</p>
+
+      <h2>What stays on your iPhone</h2>
+      <p>Your thoughts, experiments, habits, check-ins, notes and reminder time are saved inside the app. I cannot see or recover them.</p>
+      <ul>
+        <li><strong>Backups.</strong> Your own iCloud or computer backups of your iPhone can include this data.</li>
+        <li><strong>Export.</strong> You can save a backup file wherever you choose. It is readable text, so keep it somewhere safe. A temporary copy stays in the app until iOS clears it or you delete your data.</li>
+        <li><strong>Import.</strong> A backup you paste in is added to what is already there.</li>
+      </ul>
+
+      <h2>Permissions</h2>
+      <ul>
+        <li><strong>Microphone</strong>, only if you speak a thought. Your iPhone turns it into text without sending the audio anywhere. Listening stops when you leave the screen, or after about 20 seconds of silence.</li>
+        <li><strong>Notifications</strong>, only if you set a daily reminder. Your iPhone schedules it, and its wording never includes anything you wrote.</li>
+      </ul>
+      <p>The app does not ask for your location, contacts, camera or photos. You can turn either permission off in the iPhone Settings app.</p>
+      <p><strong>Apple Intelligence (test).</strong> On a supported iPhone, you can type a thought in Tiny Lab's Settings and ask Apple's on-device model to suggest an experiment. This happens on your iPhone. The app does not save or send the thought or the suggestion.</p>
+
+      <h2>What can reach me</h2>
+      <ul>
+        <li><strong>Email.</strong> If you write to me, I get your email address, your message and anything you attach. A backup file holds everything you have written in the app, so attach one only if you want me to read it.</li>
+        <li><strong>TestFlight (beta testers).</strong> Apple automatically shares crash logs, usage counts and device details, including a device identifier, with me, and you cannot switch this off while testing. Feedback you send adds your comments, screenshots and details such as your carrier and time zone. If I invited you by email, I also see your address and the name I entered. See <a href="https://www.apple.com/legal/privacy/data/en/test-flight/">TestFlight &amp; Privacy</a>.</li>
+        <li><strong>App Store.</strong> Apple gives me totals such as downloads. If you turn on "Share With App Developers" on your iPhone, Apple may also give me crash reports and usage figures.</li>
+      </ul>
+      <p>I use this only to answer you and to fix and improve the app. I delete emails, and any copies I make of feedback or crash reports, within 12 months of the last message about the matter. Apple keeps its own records on its own schedule.</p>
+      <p>I do not sell this information or share it for advertising. Apple and my email provider carry it, possibly outside your country.</p>
+
+      <h2>This web page</h2>
+      <p>This page is hosted on GitHub Pages. GitHub logs visitors' IP addresses for security, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. I add no cookies, analytics or tracking. The only script on this page opens and closes the site menu.</p>
+
+      <h2>Deleting your data</h2>
+      <ul>
+        <li>In the app, open Settings (from the Lab tab) and tap <strong>Delete all my data</strong> twice. Deleting the app also removes it from your iPhone.</li>
+        <li>Delete exported files where you saved them. Older iPhone backups may still hold your data until replaced or deleted.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct or delete anything I hold about you, or ask me to limit or stop using it. Under UK or EU law, my basis for using it is my legitimate interest in answering you and fixing the app.</p>
+      <p>Send requests or complaints, including grievances under India's data protection law, to <a href="mailto:shrey.jariwala@icloud.com">shrey.jariwala@icloud.com</a>. I will acknowledge a complaint within 30 days. You can also complain to your data protection authority, such as the ICO in the UK.</p>
+
+      <h2>Children and changes</h2>
+      <p>Tiny Lab is not aimed at children. If your child has contacted me, tell me and I will delete what they sent.</p>
+      <p>If the way information is handled changes, I will update this page and its date.</p>
+
+      <section class="card" id="help">
+        <h2>Help and contact</h2>
+        <p>Email <a href="mailto:shrey.jariwala@icloud.com">shrey.jariwala@icloud.com</a>. Tell me your iPhone model, iOS version and what happened.</p>
+        <ul>
+          <li><strong>No reminder?</strong> Allow notifications for Tiny Lab in the iPhone Settings app, then choose a time again in Tiny Lab's Settings.</li>
+          <li><strong>Microphone not working?</strong> Allow the microphone for Tiny Lab in the iPhone Settings app. If your iPhone cannot turn your language into text by itself, type instead.</li>
+          <li><strong>Moving your data?</strong> Export a backup, open the file, copy all of its text and paste it into Settings on the other iPhone. Then choose your reminder time again.</li>
+        </ul>
+      </section>
+
+      <footer>Tiny Lab is made by Shrey Jariwala.</footer>
+    </main>
+  </body>
+</html>
