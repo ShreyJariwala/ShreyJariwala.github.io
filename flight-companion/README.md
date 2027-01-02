@@ -43,3 +43,8 @@ Pretends it is that moment and prints phase, gates and layovers.
 - Live gate/terminal/delay feed (AeroDataBox or FlightAware AeroAPI key in Keychain) to auto-update gates.
 - Walking-time estimate per terminal change.
 - Multiple trips.
+
+
+### Timing reliability
+
+Arrival timestamps copied from a document are scheduled, not live landing confirmation. A supplied positive `durationMin` produces an estimated arrival; without arrival or duration, the arrival and connection are unknown. `arriveEstimated: true` labels explicit estimates. Optional `gateClose` (local HH:MM) takes precedence over `gateCloseMin` (minutes before departure); absent values remain TBD. Unknown time zones and ambiguous DST times remain unknown. Overnight boarding and gate closing roll back by local calendar day. Connection labels are advisory, never guarantees of international processing time. Run `npm test` in this directory for regression tests. Native Scriptable previews should be checked on iOS.
