@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dabba Khata</title>
+<meta name="claude:search" content="Dabba Khata is a prototype for a dessert cream delivery business, in English with a Gujarati option. It records orders, returnable containers (dabba), payments and delivery rounds by town, with WhatsApp and call links, styled like a red account book. Filled with fictional example data.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&family=Rasa:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one phone column; red chopda cover as header, ruled ledger paper below, tabs at bottom */
+:root{--paper:#f6f7f2;--card:#fff;--ink:#17233b;--soft:#5d6678;--rule:#c9d5e3;--cover:#a61b29;--on-cover:#fff6e6;--due:#b3261e;--ok:#1d6b45;--warn:#8a5a00;color-scheme:light;
+--body:'Noto Sans Gujarati',system-ui,sans-serif;--head:'Rasa','Noto Serif Gujarati',serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#12151c;--card:#1b202b;--ink:#eef0f5;--soft:#a3abbb;--rule:#333d50;--cover:#7d1520;--on-cover:#fff1d8;--due:#ff8b80;--ok:#6fd3a0;--warn:#f0bd5a;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#12151c;--card:#1b202b;--ink:#eef0f5;--soft:#a3abbb;--rule:#333d50;--cover:#7d1520;--on-cover:#fff1d8;--due:#ff8b80;--ok:#6fd3a0;--warn:#f0bd5a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 150px}
+header{background:var(--cover);color:var(--on-cover);padding:16px;border-bottom:4px double var(--on-cover)}
+header div{max-width:528px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#lang{color:var(--on-cover);border-color:var(--on-cover);white-space:nowrap}
+a.btn.wa{border-color:var(--ok);color:var(--ok)}
+h1{font:700 30px/1.2 var(--head);margin:0}
+header p{margin:0;font-size:13px}
+h2{font:700 22px/1.3 var(--head);margin:20px 0 8px;text-wrap:balance}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);background:var(--card);border-radius:8px;margin-top:16px}
+.sum div{padding:10px;border-left:1px solid var(--rule);text-align:center}.sum div:first-child{border:0}
+.sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.sum span{font-size:12px;color:var(--soft)}
+.row{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--cover);border-radius:6px;padding:12px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.top strong{font-size:17px}
+.meta{color:var(--soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid currentColor;border-radius:99px;padding:0 10px;font-size:13px;font-weight:600}
+.due{color:var(--due)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+button,.btn{font:600 15px var(--body);min-height:42px;padding:6px 14px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.main{background:var(--cover);border-color:var(--cover);color:var(--on-cover)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--rule);display:flex;justify-content:center}
+nav button{flex:1;max-width:140px;border:0;border-radius:0;min-height:56px;justify-content:center;color:var(--soft);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--cover)}
+#add{position:fixed;right:max(16px,calc(50% - 264px));bottom:70px;box-shadow:0 3px 10px #0004}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--rule);padding:6px;text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left}
+dialog{width:min(520px,calc(100% - 24px));border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);padding:16px;max-height:90%}
+dialog::backdrop{background:#0008}
+label{display:block;font-size:14px;font-weight:600;margin-top:10px}
+input,select{width:100%;font:16px var(--body);padding:8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);min-height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+.alert{border:1px dashed var(--warn);color:var(--warn);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:14px;font-weight:600}
+.alert:empty{display:none}
+</style>
+</head>
+<body>
+<header><div><hgroup><h1 id="h1"></h1><p id="sub"></p></hgroup><button id="lang"></button></div></header>
+<main class="wrap" id="view"></main>
+<button class="main" id="add"></button>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="form"></form></dialog>
+<script>
+const KEY='dabbaKhataProto.v2', LANG='dabbaKhataProto.lang', STOCK=200;
+let lang='en';
+try{if(localStorage.getItem(LANG)==='gu')lang='gu'}catch(e){}
+const T=(en,gu)=>lang==='gu'?gu:en;
+const creamName=c=>c==='malai'?T('Malai cream','malai'):T('Fresh cream','fresh');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const dmy=s=>s.split('-').reverse().join('/');
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+
+function demo(){
+  const P=(id,name,place,address,phone)=>({id,name,place,address,phone});
+  const O=(id,pid,day,time,cream,kg,dabba,amount,paid,carrier,carrierPhone,done)=>({id,type:'order',pid,date:iso(day),time,cream,kg,dabba,amount,paid,carrier,carrierPhone,done});
+  return {parties:[
+    P('p1','Ganesh Caterers (example)','Bardoli','Station Road','00000 00001'),
+    P('p2','Mithash Parlour (example)','Bardoli','Bazaar Chowk','00000 00002'),
+    P('p3','Rangoli Hall (example)','Navsari','Near highway','00000 00003'),
+    P('p4','Swad Dairy (example)','Surat','Adajan','00000 00004')],
+  entries:[
+    O(1,'p1',-6,'10:00','fresh',150,15,30000,20000,'Ramesh (rickshaw)','00000 00010',true),
+    {id:2,type:'return',pid:'p1',date:iso(-5),dabba:13},
+    O(3,'p3',-2,'16:00','malai',60,6,13200,0,'Ramesh (rickshaw)','00000 00010',true),
+    O(4,'p4',0,'09:30','fresh',40,4,8000,8000,'Party will pick up','',false),
+    O(5,'p2',0,'12:00','fresh',80,8,16000,5000,'Ramesh (rickshaw)','00000 00010',false),
+    O(6,'p3',1,'11:00','malai',100,10,22000,2000,'Suresh (tempo)','00000 00011',false)]};
+}
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db?.entries) db=demo();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+
+const party=id=>db.parties.find(p=>p.id===id);
+const of=id=>db.entries.filter(e=>e.pid===id);
+/* dabba count only once delivered; money paid (advance too) always counts */
+function bal(pid){let dabba=0,money=0;for(const e of of(pid)){
+  if(e.type==='order'){if(e.done){dabba+=e.dabba;money+=e.amount}money-=e.paid}
+  if(e.type==='return')dabba-=e.dabba;
+  if(e.type==='pay')money-=e.paid}
+  return {dabba,money}}
+const chips=b=>`<span class="chip ${b.dabba>0?'warn':'ok'}">${b.dabba>0?T(b.dabba+' dabbas to collect',b.dabba+' ડબ્બા પાછા લેવાના'):T('No dabbas pending','ડબ્બા બાકી નથી')}</span>
+ <span class="chip ${b.money>0?'due':'ok'}">${b.money>0?rs(b.money)+T(' due',' બાકી'):b.money<0?rs(-b.money)+T(' advance',' એડવાન્સ જમા'):T('Paid up','હિસાબ ચૂકતે')}</span>`;
+/* WhatsApp deep link: opens the chat with the message typed; the person presses send */
+const waUrl=(n,msg)=>{let d=String(n||'').replace(/\D/g,'').replace(/^0(?=\d{10}$)/,'');if(d.length===10)d='91'+d;return `https://wa.me/${d}?text=${encodeURIComponent(msg)}`};
+const wa=(n,msg,label)=>`<a class="btn wa" target="_blank" rel="noopener" href="${esc(waUrl(n,msg))}">${esc(label)}</a>`;
+const call=(n,label)=>n?`<a class="btn" href="tel:${esc(n.replace(/\s/g,''))}" title="${esc(n)}">${esc(label)} ${esc(n)}</a>`:'';
+const contact=(n,msg,who)=>`<div class="acts">${n?wa(n,msg,'WhatsApp '+who)+call(n,T('Call','ફોન')):''}</div>`;
+
+const orderMsg=o=>{const p=party(o.pid),b=bal(o.pid),due=o.amount-o.paid;return [T(`Hello ${p.name},`,`નમસ્તે ${p.name},`),
+ T('Your cream order:','તમારો ક્રીમનો ઓર્ડર:'),`${creamName(o.cream)}: ${o.kg} kg, ${o.dabba} ${T('dabbas','ડબ્બા')}`,`${dmy(o.date)}, ${o.time}`,
+ T(`Bill ${rs(o.amount)}, paid ${rs(o.paid)}, balance ${rs(due)}`,`બિલ ${rs(o.amount)}, ચૂકવ્યા ${rs(o.paid)}, બાકી ${rs(due)}`),
+ b.dabba>0?T(`Please keep ${b.dabba} empty dabbas ready to return.`,`${b.dabba} ખાલી ડબ્બા પાછા આપવા તૈયાર રાખશો.`):''].filter(Boolean).join('\n')};
+const dueMsg=pid=>{const p=party(pid),b=bal(pid);return [T(`Hello ${p.name}, your account as of ${dmy(iso())}:`,`નમસ્તે ${p.name}, ${dmy(iso())} સુધીનો હિસાબ:`),
+ T(`Empty dabbas to return: ${Math.max(0,b.dabba)}`,`પાછા આપવાના ખાલી ડબ્બા: ${Math.max(0,b.dabba)}`),
+ b.money<0?T('Advance with us: ','એડવાન્સ જમા: ')+rs(-b.money):T('Amount due: ','બાકી રકમ: ')+rs(b.money),T('Thank you.','આભાર.')].join('\n')};
+/* one stop for the driver: where, what to give, what to bring back */
+const stopMsg=p=>{const b=bal(p.id),os=open().filter(o=>o.pid===p.id);return [`*${p.name}*`,`${p.address}, ${p.place}`,`${T('Phone','ફોન')}: ${p.phone||'-'}`,
+ ...os.map(o=>`${T('Deliver','આપવાના')}: ${o.dabba} ${T('dabbas','ડબ્બા')}, ${o.kg} kg ${creamName(o.cream)} (${dmy(o.date)} ${o.time})`),
+ `${T('Collect empty dabbas','ખાલી ડબ્બા લેવાના')}: ${Math.max(0,b.dabba)}`,
+ `${T('Money to collect','પૈસા લેવાના')}: ${rs(Math.max(0,b.money+os.reduce((s,o)=>s+o.amount,0)))}`].join('\n')};
+
+function orderCard(o){const p=party(o.pid),b=bal(o.pid);return `<article class="row">
+ <div class="top"><strong>${esc(p.name)}</strong><span>${dmy(o.date)} · ${esc(o.time)}</span></div>
+ <div class="meta">${esc(p.place)}, ${esc(p.address)}</div>
+ <div>${creamName(o.cream)} · <b>${o.kg} kg · ${o.dabba} ${T('dabbas','ડબ્બા')}</b></div>
+ <div class="meta">${T('Bill','બિલ')} ${rs(o.amount)} · ${T('Advance','એડવાન્સ')} ${rs(o.paid)} · ${T('By','પહોંચાડશે')}: ${esc(o.carrier)}</div>
+ ${b.dabba>0?`<div class="alert">${T(`${b.dabba} old dabbas are still with this party. Collect them on this trip.`,`આ પાર્ટી પાસે જૂના ${b.dabba} ડબ્બા પડ્યા છે. આ ફેરામાં લેતા આવો.`)}</div>`:''}
+ <div class="acts"><button class="main" data-act="deliver" data-id="${o.id}">${T('Mark delivered','પહોંચાડ્યું')}</button></div>
+ ${contact(p.phone,orderMsg(o),T('party','પાર્ટી'))}${contact(o.carrierPhone,stopMsg(p),T('driver','ડ્રાઈવર'))}</article>`}
+
+const open=()=>db.entries.filter(e=>e.type==='order'&&!e.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const views={
+ today(){const all=db.parties.map(p=>bal(p.id));const out=all.reduce((s,b)=>s+Math.max(0,b.dabba),0);
+  const due=all.reduce((s,b)=>s+Math.max(0,b.money),0);
+  const now=open().filter(o=>o.date<=iso()),later=open().filter(o=>o.date>iso());
+  return `<div class="sum"><div><b>${out}</b><span>${T('Dabbas out','ડબ્બા બહાર')}</span></div><div><b>${STOCK-out}</b><span>${T('In shop, of','ડબ્બા ઘરે, કુલ')} ${STOCK}</span></div><div><b class="due">${rs(due)}</b><span>${T('Money due','ઉઘરાણી બાકી')}</span></div></div>
+  <h2>${T("Today's deliveries",'આજની ડિલિવરી')}</h2>${now.map(orderCard).join('')||`<p class="meta">${T('All deliveries for today are done.','આજની બધી ડિલિવરી થઈ ગઈ.')}</p>`}
+  <h2>${T('Coming up','હવે પછી')}</h2>${later.map(orderCard).join('')||`<p class="meta">${T('No upcoming orders.','આગળનો કોઈ ઓર્ડર નથી.')}</p>`}`},
+ trips(){const places=[...new Set(db.parties.map(p=>p.place))];
+  return `<h2>${T('Rounds by town','ગામ પ્રમાણે ફેરો')}</h2><p class="meta">${T('Check before the rickshaw leaves: what to drop and what to bring back.','રિક્ષા નીકળે તે પહેલાં જુઓ: ક્યાં શું આપવાનું, શું પાછું લાવવાનું.')}</p>`+places.map(pl=>{
+   const rows=db.parties.filter(p=>p.place===pl).map(p=>({p,b:bal(p.id),o:open().filter(o=>o.pid===p.id)})).filter(r=>r.o.length||r.b.dabba>0||r.b.money>0);
+   if(!rows.length)return'';
+   const give=rows.flatMap(r=>r.o).reduce((s,o)=>s+o.dabba,0),take=rows.reduce((s,r)=>s+Math.max(0,r.b.dabba),0);
+   return `<h2>${esc(pl)}</h2><p class="meta">${T(`Deliver ${give} dabbas · bring back ${take}`,`આપવાના ${give} ડબ્બા · પાછા લાવવાના ${take} ડબ્બા`)}</p><div class="acts">${wa('',[`${pl} · ${dmy(iso())}`,...rows.map(r=>stopMsg(r.p))].join('\n\n'),T('WhatsApp this round to driver','આ ફેરો ડ્રાઈવરને WhatsApp કરો'))}</div><br>`+rows.map(r=>`<article class="row"><div class="top"><strong>${esc(r.p.name)}</strong><span class="meta">${esc(r.p.address)}</span></div>
+    ${r.o.map(o=>`<div>${T('Deliver','આપવાના')}: ${o.dabba} ${T('dabbas','ડબ્બા')} (${o.kg} kg) · ${dmy(o.date)} ${esc(o.time)}</div>`).join('')}<div class="chips">${chips(r.b)}</div>
+    <div class="acts"><button data-act="party" data-id="${r.p.id}">${T('Open account','ખાતું ખોલો')}</button></div>${contact(r.p.phone,dueMsg(r.p.id),T('party','પાર્ટી'))}</article>`).join('')}).join('')},
+ books(){return `<h2>${T('Party accounts','પાર્ટીનાં ખાતાં')}</h2><label for="q">${T('Search party or town','પાર્ટી કે ગામ શોધો')}</label><input id="q" type="search"><div style="margin-top:12px">`+
+  db.parties.map(p=>`<article class="row" data-find="${esc((p.name+' '+p.place).toLowerCase())}"><div class="top"><strong>${esc(p.name)}</strong><span class="meta">${esc(p.place)}</span></div><div class="chips">${chips(bal(p.id))}</div><div class="acts"><button data-act="party" data-id="${p.id}">${T('Open account','ખાતું ખોલો')}</button></div></article>`).join('')+
+  `</div><button data-act="reset">${T('Reset example data','ઉદાહરણ માહિતી ફરી ભરો')}</button>`},
+ party(){const p=party(current),b=bal(p.id);let d=0,m=0;
+  const rows=of(p.id).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(e=>{
+   const given=e.type==='order'&&e.done?e.dabba:0,back=e.type==='return'?e.dabba:0,bill=e.type==='order'&&e.done?e.amount:0,paid=e.paid||0;
+   d+=given-back;m+=bill-paid;
+   const what=e.type==='order'?`${creamName(e.cream)} ${e.kg} kg${e.done?'':T(' (not delivered)',' (બાકી ડિલિવરી)')}`:e.type==='return'?T('Dabbas returned','ડબ્બા પાછા'):T('Payment','પૈસા જમા');
+   return `<tr><td>${dmy(e.date)}<br>${esc(what)}</td><td>${given||''}</td><td>${back||''}</td><td><b>${d}</b></td><td>${bill?rs(bill):''}</td><td>${paid?rs(paid):''}</td><td><b>${rs(m)}</b></td></tr>`}).join('');
+  return `<h2>${esc(p.name)}</h2><div class="meta">${esc(p.place)}, ${esc(p.address)}</div><div class="chips">${chips(b)}</div>
+  <div class="acts"><button class="main" data-act="return">${T('Dabbas returned','ડબ્બા પાછા આવ્યા')}</button><button data-act="pay">${T('Payment received','પૈસા મળ્યા')}</button></div>
+  ${contact(p.phone,dueMsg(p.id),T('reminder','રિમાઇન્ડર'))}
+  <h2>${T('Ledger','ચોપડો')}</h2><div class="scroll"><table><tr>${[T('Date / entry','તારીખ / વિગત'),T('Dabbas out','ડબ્બા ગયા'),T('Back','પાછા'),T('Pending','બાકી ડબ્બા'),T('Bill','બિલ'),T('Received','મળ્યા'),T('Due ₹','બાકી ₹')].map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`}
+};
+let tab='today',current=null;
+function render(){
+ $('#view').innerHTML=views[tab]()+'<p class="note">'+T('This is a prototype. What you type stays in this browser only; WhatsApp messages go to WhatsApp when you open them. Do not enter real party details yet.','આ પ્રોટોટાઈપ છે. તમે લખો તે ફક્ત આ બ્રાઉઝરમાં રહે છે; WhatsApp ખોલો ત્યારે મેસેજ WhatsApp ને જાય છે. સાચી પાર્ટીની માહિતી હજુ ન નાખશો.')+'</p>';
+ document.documentElement.lang=lang;$('#h1').textContent=T('Dabba Khata','ડબ્બા ખાતું');$('#sub').textContent=T('Cream orders, dabbas and payments','ક્રીમ ઓર્ડર, ડબ્બા અને ઉઘરાણી');
+ $('#lang').textContent=T('ગુજરાતી','English');$('#add').textContent=T('+ New order','+ નવો ઓર્ડર');
+ $('#nav').innerHTML=[['today',T('Today','આજ')],['trips',T('Rounds','ફેરા')],['books',T('Accounts','ખાતાં')]].map(([k,l])=>`<button data-tab="${k}" ${tab===k||(tab==='party'&&k==='books')?'aria-current="page"':''}>${l}</button>`).join('');
+}
+const field=(id,label,type,val='',extra='')=>`<div><label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" value="${esc(val)}" ${type==='number'?'min="0" inputmode="decimal"':''} ${extra}></div>`;
+let onSave;
+function ask(title,body,fn){onSave=fn;$('#form').innerHTML=`<h2 style="margin-top:0">${title}</h2>${body}<div class="acts"><button class="main">${T('Save','નોંધ કરો')}</button><button type="button" data-act="close">${T('Cancel','રદ કરો')}</button></div>`;$('#dlg').showModal()}
+const nextId=()=>Math.max(0,...db.entries.map(e=>e.id))+1;
+
+function newOrder(){
+ ask(T('New order','નવો ઓર્ડર'),`<label for="pid">${T('Party','પાર્ટી')}</label><select id="pid" name="pid"><option value="">${T('+ New party','+ નવી પાર્ટી')}</option>${db.parties.map(p=>`<option value="${p.id}" ${p.id===current?'selected':''}>${esc(p.name)} · ${esc(p.place)}</option>`).join('')}</select>
+ <div class="alert" id="hint"></div>
+ <div id="newp">${field('name',T('Trader name','વેપારીનું નામ'),'text')}<div class="two">${field('phone',T('WhatsApp number','WhatsApp નંબર'),'tel')}${field('place',T('Town','ગામ'),'text')}</div>${field('address',T('Address','સરનામું'),'text')}</div>
+ <div class="two">${field('date',T('Delivery date','ડિલિવરી તારીખ'),'date',iso(),'required')}${field('time',T('Time','સમય'),'time','10:00','required')}</div>
+ <label for="cream">${T('Cream type','કયું ક્રીમ')}</label><select id="cream" name="cream">${['fresh','malai'].map(c=>`<option value="${c}">${creamName(c)}</option>`).join('')}</select>
+ <div class="two">${field('kg',T('Kilos','કેટલા કિલો'),'number','','required step="any"')}${field('dabba',T('Dabbas','કેટલા ડબ્બા'),'number','','required step="1"')}
+ ${field('amount',T('Total ₹','કુલ રકમ ₹'),'number','','required')}${field('paid',T('Paid now ₹','હમણાં ચૂકવ્યા ₹'),'number','0')}
+ ${field('carrier',T('Who delivers / picks up','કોણ પહોંચાડશે / લઈ જશે'),'text')}${field('carrierPhone',T('Their number','એમનો ફોન'),'tel')}</div>`,v=>{
+  let pid=v.pid;
+  if(!pid){pid='p'+Date.now();db.parties.push({id:pid,name:v.name.trim(),phone:v.phone,place:v.place.trim(),address:v.address})}
+  db.entries.push({id:nextId(),type:'order',pid,date:v.date,time:v.time,cream:v.cream,kg:+v.kg,dabba:+v.dabba,amount:+v.amount,paid:+v.paid,carrier:v.carrier,carrierPhone:v.carrierPhone,done:false});
+  tab='today'});
+ syncParty();
+}
+function syncParty(){const s=$('#pid');if(!s)return;const fresh=!s.value;$('#newp').hidden=!fresh;
+ for(const id of ['name','place'])$('#'+id).required=fresh;
+ const b=fresh?null:bal(s.value),parts=[];
+ if(b?.dabba>0)parts.push(b.dabba+T(' dabbas still to collect',' ડબ્બા પાછા લેવાના બાકી'));if(b?.money>0)parts.push(rs(b.money)+T(' unpaid',' ઉઘરાણી બાકી'));
+ $('#hint').textContent=parts.join(' · ')}
+
+function deliver(id){const o=db.entries.find(e=>e.id===id),b=bal(o.pid);
+ ask(T('Delivered: ','પહોંચાડ્યું: ')+esc(party(o.pid).name),`<p class="meta">${T('Old dabbas pending','પહેલાંના બાકી ડબ્બા')}: ${Math.max(0,b.dabba)} · ${T('Due including this bill','આ બિલ સાથે બાકી રકમ')}: ${rs(b.money+o.amount)}</p>
+ <div class="two">${field('given',T('Full dabbas given','ભરેલા ડબ્બા આપ્યા'),'number',o.dabba,'required step="1"')}${field('back',T('Empty dabbas taken back','ખાલી ડબ્બા પાછા લીધા'),'number',0,'step="1"')}</div>${field('got',T('Money received ₹','પૈસા મળ્યા ₹'),'number',0)}`,v=>{
+  o.done=true;o.dabba=+v.given;
+  if(+v.back)db.entries.push({id:nextId(),type:'return',pid:o.pid,date:iso(),dabba:+v.back});
+  if(+v.got)db.entries.push({id:nextId(),type:'pay',pid:o.pid,date:iso(),paid:+v.got})})}
+
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('button');if(!t)return;
+ if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);return}
+ if(t.id==='add'){newOrder();return}
+ if(t.id==='lang'){lang=lang==='en'?'gu':'en';try{localStorage.setItem(LANG,lang)}catch(e){}render();return}
+ const a=t.dataset.act,id=t.dataset.id;
+ if(a==='close')$('#dlg').close();
+ if(a==='party'){current=id;tab='party';render();scrollTo(0,0)}
+ if(a==='deliver')deliver(+id);
+ if(a==='return')ask(T('Dabbas returned','ડબ્બા પાછા આવ્યા'),field('n',T('How many dabbas','કેટલા ડબ્બા'),'number','',`required step="1" min="1" max="${Math.max(0,bal(current).dabba)}"`),v=>db.entries.push({id:nextId(),type:'return',pid:current,date:iso(),dabba:+v.n}));
+ if(a==='pay')ask(T('Payment received','પૈસા મળ્યા'),field('n',T('Amount ₹','કેટલા ₹'),'number','','required'),v=>db.entries.push({id:nextId(),type:'pay',pid:current,date:iso(),paid:+v.n}));
+ if(a==='reset'){if(t.dataset.sure){db=demo();current=null;save();render()}else{t.dataset.sure=1;t.textContent=T('This erases what you typed. Press again.','તમે લખેલું ભૂંસાઈ જશે. ફરી દબાવો.')}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='pid')syncParty()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('[data-find]').forEach(r=>r.hidden=!r.dataset.find.includes(q))}});
+$('#form').addEventListener('submit',e=>{e.preventDefault();onSave(Object.fromEntries(new FormData(e.target)));save();$('#dlg').close();render()});
+render();
+</script>
+</body>
+</html>
